@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meat Mart</title>
+<meta name="theme-color" content="#a3152b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: sticky top bar + single column mobile-first shell with bottom tab bar; wide screens centre a 980px column. */
+:root{
+  --bg:#f4f3f4; --surface:#ffffff; --ink:#1d1a1c; --muted:#6b6468; --line:#e3dfe1;
+  --accent:#a3152b; --accent-ink:#ffffff; --accent-soft:#f7e3e6;
+  --good:#1f7a4d; --good-soft:#e1f2ea; --warn:#9a5b00; --warn-soft:#fbefd9; --bad:#b3261e; --bad-soft:#f9e1df;
+  --font-head:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --font-body:'Inter','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141113; --surface:#1e1a1c; --ink:#f3eef0; --muted:#a39aa0; --line:#352f32;
+  --accent:#e0566d; --accent-ink:#1a0b0e; --accent-soft:#3a1c23;
+  --good:#5cc592; --good-soft:#17312a; --warn:#e5a94d; --warn-soft:#352a14; --bad:#ef7b73; --bad-soft:#3a1d1b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141113; --surface:#1e1a1c; --ink:#f3eef0; --muted:#a39aa0; --line:#352f32;
+  --accent:#e0566d; --accent-ink:#1a0b0e; --accent-soft:#3a1c23;
+  --good:#5cc592; --good-soft:#17312a; --warn:#e5a94d; --warn-soft:#352a14; --bad:#ef7b73; --bad-soft:#3a1d1b; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3{font-family:var(--font-head);margin:0;letter-spacing:-.01em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--font-head);font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-style:normal;font-size:14px}
+.top .sp{flex:1}
+.chip-user{font-size:13px;color:var(--muted);max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:8px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabs .wrap{display:flex;gap:4px}
+.tab{flex:1;border:0;background:none;padding:8px 4px;border-radius:10px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;position:relative}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--accent);color:var(--accent-ink);border-radius:99px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
+main{padding-top:18px;display:grid;gap:18px}
+.hero{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));color:#fff;border-radius:18px;padding:22px;display:grid;gap:6px}
+.hero h1{font-size:26px}
+.hero p{margin:0;opacity:.9}
+.hero .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:600;background:rgba(255,255,255,.18);color:#fff}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.sec{display:grid;gap:10px}
+.sec>h2{font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-weight:600;font-size:13px;white-space:nowrap;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;min-width:0}
+.prod{padding:0;overflow:hidden;align-content:start}
+.tile{height:112px;display:grid;place-items:center;overflow:hidden;font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;color:#fff}.tile img{width:100%;height:100%;object-fit:cover;display:block}details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13px}.photo-prev{display:grid;gap:8px}
+.tone-chicken{background:#c2622d}.tone-mutton{background:#8e1f33}.tone-fish{background:#1f6f8b}.tone-eggs{background:#b8890f}.tone-other{background:#566246}
+.prod .body{padding:12px 14px 14px;display:grid;gap:6px}
+.prod h3{font-size:16px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.price{font-family:var(--font-head);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.prod .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{width:38px;height:38px;border:0;background:var(--surface);font-size:18px;font-weight:700}
+.step output{min-width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.sb{justify-content:space-between}
+.stack{display:grid;gap:10px}
+label.f{display:grid;gap:5px;font-weight:600;font-size:13px}
+input[type=text],input[type=tel],input[type=number],input[type=url],textarea,select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+.login{min-height:calc(100dvh - 140px);display:grid;place-items:center;padding-top:20px}
+.login .card{width:min(420px,100%);padding:24px;gap:14px}
+.login h1{font-size:28px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.tot{font-family:var(--font-head);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet .panel{background:var(--surface);width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.fact{background:var(--bg);border-radius:10px;padding:9px 11px}
+.fact b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.order{gap:10px}
+.order .items{font-size:13px;color:var(--muted)}
+.statusbar{display:flex;gap:6px;flex-wrap:wrap}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center;color:var(--muted);display:grid;gap:10px;justify-items:center}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
+.ok{background:var(--good-soft);color:var(--good);border-radius:10px;padding:10px 12px;font-size:13px}
+.cod{border:2px solid var(--accent);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;background:var(--accent-soft)}
+.cod b{color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+a{color:var(--accent)}
+.tbl{overflow-x:auto}
+@media (prefers-reduced-motion:no-preference){.sheet .panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+function h(tag,attrs,kids){
+  var e=document.createElement(tag);
+  if(attrs)for(var k in attrs){var v=attrs[k];
+    if(v==null||v===false)continue;
+    if(k==="class")e.className=v;
+    else if(k==="text")e.textContent=v;
+    else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
+    else if(k==="aria-pressed"||k==="aria-current")e.setAttribute(k,String(v));
+    else e.setAttribute(k,v===true?"":v);}
+  (kids||[]).forEach(function(c){ if(c==null||c===false)return; e.appendChild(typeof c==="string"?document.createTextNode(c):c);});
+  return e;
+}
+function svg(path){var s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.innerHTML=path;return s;}
+var INR=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
+function rupee(n){return INR.format(Math.round(n));}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function toast(msg){var t=h("div",{class:"toast",role:"status",text:msg});document.body.appendChild(t);setTimeout(function(){t.remove();},2600);}
+function safeUrl(u){return /^https:\/\//i.test(u||"")?u:"";}
+function waNumber(n){var d=String(n||"").replace(/\D/g,"");if(d.length===10)d="91"+d;return d.length>=11?d:"";}
+function fmtQty(p,q){return p.unit==="pc"?q+" pc":(q<1?Math.round(q*1000)+" g":q+" kg");}
+function when(ts){try{return new Date(ts).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});}catch(e){return "";}}
+
+/* ---------- starter menu (written to the shop only when the admin taps Load starter menu) ---------- */
+var STARTER=[
+ {id:"chicken-curry-cut",name:"Chicken Curry Cut",cat:"Chicken",price:240,unit:"kg",step:0.5,cut:"Skinless, 1.5 inch pieces",desc:"Fresh farm chicken cut for curry. Cleaned and packed on the day.",shelf:"Cook within 24 hours"},
+ {id:"chicken-boneless",name:"Chicken Boneless",cat:"Chicken",price:380,unit:"kg",step:0.5,cut:"Breast and thigh, boneless",desc:"Boneless cubes for tikka, fry and biryani.",shelf:"Cook within 24 hours"},
+ {id:"desi-chicken",name:"Country Chicken",cat:"Chicken",price:520,unit:"kg",step:0.5,cut:"Whole bird, cut on request",desc:"Free range desi chicken with firm texture and deep flavour.",shelf:"Cook within 24 hours"},
+ {id:"mutton-curry-cut",name:"Mutton Curry Cut",cat:"Mutton",price:820,unit:"kg",step:0.5,cut:"With bone, mixed pieces",desc:"Young goat meat, mixed cuts from leg and shoulder.",shelf:"Cook within 24 hours"},
+ {id:"mutton-boneless",name:"Mutton Boneless",cat:"Mutton",price:1050,unit:"kg",step:0.5,cut:"Boneless leg meat",desc:"Lean boneless mutton for keema, kebab and stew.",shelf:"Cook within 24 hours"},
+ {id:"rohu",name:"Rohu Fish",cat:"Fish",price:320,unit:"kg",step:0.5,cut:"Steaks or whole, cleaned",desc:"Freshwater rohu, scaled and cleaned.",shelf:"Cook the same day"},
+ {id:"pomfret",name:"Pomfret",cat:"Fish",price:700,unit:"kg",step:0.5,cut:"Whole, cleaned",desc:"Soft white flesh, good for fry and curry.",shelf:"Cook the same day"},
+ {id:"eggs-tray",name:"Farm Eggs (Tray of 30)",cat:"Eggs & More",price:210,unit:"pc",step:1,cut:"Tray of 30",desc:"Fresh farm eggs, graded and packed.",shelf:"Use within 10 days"},
+ {id:"eggs-6",name:"Farm Eggs (Pack of 6)",cat:"Eggs & More",price:48,unit:"pc",step:1,cut:"Pack of 6",desc:"A small pack for the week.",shelf:"Use within 10 days"}
+];
+var TONES={"Chicken":"chicken","Mutton":"mutton","Fish":"fish","Eggs & More":"eggs"};
+
+/* ---------- state ---------- */
+var S={db:null,uid:null,isAdmin:false,dbOk:false,
+  profile:lsGet("mm_profile",null),cart:lsGet("mm_cart",{}),
+  products:[],productsLoaded:false,settings:{shopOpen:true,fee:0,wa:"",shopName:"Meat Mart",minOrder:0,notice:""},
+  myOrders:lsGet("mm_orders",{}),allOrders:[],
+  view:"shop",cat:"All",adminTab:"orders",orderFilter:"Open",last:null,note:null,form:{a:lsGet("mm_addr",""),l:"",n:""},locLink:lsGet("mm_loc","")};
+var STATUSES=["New","Confirmed","Out for delivery","Delivered","Cancelled"];
+
+function allProducts(){return S.products.length?S.products:(S.dbOk?[]:STARTER.map(function(p){return Object.assign({inStock:true},p);}));}
+function productById(id){return allProducts().find(function(p){return p.id===id;});}
+function cartLines(){return Object.keys(S.cart).map(function(id){var p=productById(id);return p?{p:p,q:S.cart[id]}:null;}).filter(Boolean);}
+function cartCount(){return cartLines().length;}
+function subtotal(){return cartLines().reduce(function(a,l){return a+l.p.price*l.q;},0);}
+function saveCart(){lsSet("mm_cart",S.cart);}
+function setQty(p,q){var min=p.step||1;if(q<min){delete S.cart[p.id];}else{S.cart[p.id]=Math.round(q*100)/100;}saveCart();render();}
+
+/* ---------- storage layer (live shop data when available, otherwise this phone only) ---------- */
+function ordersFlat(){
+  var out=[];
+  S.allOrdersDocs.forEach(function(d){var m=d.orders||{};Object.keys(m).forEach(function(k){out.push(Object.assign({uid:d.__id},m[k]));});});
+  out.sort(function(a,b){return (b.ts||0)-(a.ts||0);});return out;
+}
+S.allOrdersDocs=[];
+
+/* In-memory stand-in for the shop database, used only when this file is opened on its own as a demo. */
+function makeDemoDb(){
+  var store={},subs=[];
+  function merge(a,b){var o=Object.assign({},a);Object.keys(b).forEach(function(k){o[k]=(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&o[k]&&typeof o[k]==="object")?merge(o[k],b[k]):b[k];});return o;}
+  function snapDoc(path){var d=store[path];return {id:path.split("/").pop(),exists:d!==undefined,data:function(){return d;}};}
+  function snapCol(col){var docs=Object.keys(store).filter(function(p){return p.indexOf(col+"/")===0&&p.slice(col.length+1).indexOf("/")<0;}).map(snapDoc);return {docs:docs,size:docs.length,empty:!docs.length};}
+  function notify(){setTimeout(function(){subs.slice().forEach(function(s){s();});},0);}
+  function docRef(path){return {
+    get:function(){return Promise.resolve(snapDoc(path));},
+    set:function(d){store[path]=JSON.parse(JSON.stringify(d));notify();return Promise.resolve();},
+    update:function(d){if(store[path]===undefined)return Promise.reject({code:"invalid_argument"});store[path]=merge(store[path],JSON.parse(JSON.stringify(d)));notify();return Promise.resolve();},
+    delete:function(){delete store[path];notify();return Promise.resolve();},
+    onSnapshot:function(cb){var f=function(){cb(snapDoc(path));};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f;});};}};}
+  function colRef(col){return {doc:function(id){return docRef(col+"/"+id);},
+    onSnapshot:function(cb){var f=function(){cb(snapCol(col));};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f;});};}};}
+  var now=Date.now(),H=3600000;
+  STARTER.forEach(function(p){var d=Object.assign({inStock:true},p);delete d.id;store["products/"+p.id]=d;});
+  store["settings/shop"]={shopOpen:true,fee:0,wa:"9876543210",shopName:"Meat Mart"};
+  function it(id,q){var p=STARTER.find(function(x){return x.id===id;});return {id:id,name:p.name,qty:q,unit:p.unit,price:p.price};}
+  function mk(id,name,phone,addr,lm,items,status,ago,map,note){var sub=items.reduce(function(a,i){return a+i.price*i.qty;},0);var o={};o[id]={id:id,name:name,phone:phone,address:addr,landmark:lm,mapLink:map||"",note:note||"",items:items,subtotal:sub,fee:0,total:sub,payment:"COD",status:status,ts:now-ago};return {orders:o};}
+  store["orders/demo-a"]=mk("MMDEMO01","Rohit Das","9435012345","House 14, GS Road, Christian Basti, Guwahati 781005","Near Reliance Fresh",[it("chicken-curry-cut",1.5),it("eggs-6",2)],"New",12*60000,"https://maps.app.goo.gl/demo","Please cut small pieces");
+  store["orders/demo-b"]=mk("MMDEMO02","Anjali Borah","9864098765","Flat 3B, Zoo Road, Guwahati 781024","Opposite Don Bosco School",[it("mutton-curry-cut",1)],"Confirmed",1.2*H);
+  store["orders/demo-c"]=mk("MMDEMO03","Imran Hussain","9707011223","Beltola Bazar, Guwahati 781028","",[it("rohu",2),it("pomfret",0.5)],"Out for delivery",2.5*H,"https://maps.app.goo.gl/demo2");
+  store["orders/demo-d"]=mk("MMDEMO04","Priya Sharma","9954077889","Ganeshguri, Guwahati 781006","Near Dispur Hospital",[it("chicken-boneless",1)],"Delivered",26*H);
+  return {doc:docRef,collection:colRef};
+}
+
+var unsubs=[];
+function flat(o,pre,out){Object.keys(o).forEach(function(k){var v=o[k],key=pre?pre+"."+k:k;if(v&&typeof v==="object"&&!Array.isArray(v))flat(v,key,out);else out[key]=v;});return out;}
+function makeFirebaseDb(fs){
+  function ds(d){return {id:d.id,exists:d.exists,data:function(){return d.data();}};}
+  function docRef(path){var r=fs.doc(path);return {
+    get:function(){return r.get().then(ds);},
+    set:function(d){return r.set(d);},
+    update:function(d){return r.update(flat(d,"",{}));},
+    delete:function(){return r.delete();},
+    onSnapshot:function(cb,err){return r.onSnapshot(function(d){cb(ds(d));},err);}};}
+  function colRef(path){var c=fs.collection(path);return {doc:function(id){return docRef(path+"/"+id);},
+    onSnapshot:function(cb,err){return c.onSnapshot(function(sn){cb({docs:sn.docs.map(ds)});},err);}};}
+  return {doc:docRef,collection:colRef};
+}
+function startSubs(){
+  unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
+  S.productsLoaded=false;
+  var t=setTimeout(function(){S.productsLoaded=true;render();},10000);
+  unsubs.push(S.db.collection("products").onSnapshot(function(snap){clearTimeout(t);
+    S.products=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
+    S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();}));
+  unsubs.push(S.db.doc("settings/shop").onSnapshot(function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();},function(){}));
+  unsubs.push(S.db.doc("orders/"+S.uid).onSnapshot(function(d){S.myOrders=d.exists?((d.data()||{}).orders||{}):{};lsSet("mm_orders",S.myOrders);render();},function(){}));
+  if(S.isAdmin)unsubs.push(S.db.collection("orders").onSnapshot(function(snap){S.allOrdersDocs=snap.docs.map(function(d){return Object.assign({__id:d.id},d.data());});render();},function(){}));
+}
+function applyUser(user){
+  unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
+  if(!user){S.profile=null;S.uid=null;S.isAdmin=false;S.myOrders={};S.allOrdersDocs=[];S.ready=true;render();return;}
+  S.uid=user.uid;
+  var mail=String(user.email||"").toLowerCase();
+  var google=!user.isAnonymous&&mail&&mail===String(window.ADMIN_EMAIL||"").toLowerCase();
+  S.isAdmin=!!google&&window.MM_MODE==="admin";
+  if(user.isAnonymous){S.profile=window.MM_MODE==="admin"?null:lsGet("mm_profile",null);}
+  else if(window.MM_MODE==="admin"){S.profile={name:user.displayName||"Owner",phone:"0"};}
+  else{S.profile=lsGet("mm_profile",null);}
+  S.view=S.isAdmin?"admin":"shop";
+  S.dbOk=true;S.ready=true;
+  startSubs();render();
+}
+function boot(){
+  window.MM_MODE=(location.hash==="#admin")?"admin":"customer";
+  render();
+  if(!window.firebase||!window.FIREBASE_CONFIG||String(window.FIREBASE_CONFIG.apiKey||"").indexOf("PASTE")===0){
+    S.ready=true;S.setup=true;render();return;
+  }
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  S.db=makeFirebaseDb(firebase.firestore());
+  firebase.auth().languageCode="en";
+  firebase.auth().onAuthStateChanged(applyUser);
+  if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
+}
+
+async function placeOrder(form){
+  var lines=cartLines();var sub=subtotal();var fee=Number(S.settings.fee)||0;
+  var id="MM"+Date.now().toString(36).toUpperCase();
+  var o={id:id,name:S.profile.name,phone:S.profile.phone,address:form.address,landmark:form.landmark,mapLink:form.mapLink,note:form.note,
+    items:lines.map(function(l){return {id:l.p.id,name:l.p.name,qty:l.q,unit:l.p.unit,price:l.p.price};}),
+    subtotal:sub,fee:fee,total:sub+fee,payment:"COD",status:"New",ts:Date.now()};
+  var saved=false;
+  if(S.db&&S.uid){
+    try{
+      var ref=S.db.doc("orders/"+S.uid);var ob={};ob[id]=o;
+      try{await ref.update({orders:ob});}catch(e){await ref.set({orders:ob});}
+      saved=true;
+    }catch(e){saved=false;}
+  }
+  S.myOrders[id]=o;lsSet("mm_orders",S.myOrders);
+  S.cart={};saveCart();S.form.l="";S.form.n="";S.locLink="";lsSet("mm_loc","");S.last={o:o,saved:saved};S.view="done";render();
+}
+async function setStatus(o,status){
+  try{var ob={};ob[o.id]={status:status};await S.db.doc("orders/"+o.uid).update({orders:ob});toast("Marked "+status);}
+  catch(e){toast("Could not update. Try again.");}
+}
+async function deleteOrder(o){
+  try{var ref=S.db.doc("orders/"+o.uid);var d=await ref.get();var m=Object.assign({},(d.data()||{}).orders||{});delete m[o.id];await ref.set({orders:m});toast("Order deleted");}
+  catch(e){toast("Could not delete.");}
+}
+function waLink(o,number){
+  var t="Meat Mart order "+o.id+"\n"+o.items.map(function(i){return "- "+i.name+" x "+fmtQty(i,i.qty)+" = "+rupee(i.price*i.qty);}).join("\n")+
+    "\nTotal: "+rupee(o.total)+" (Cash on delivery)\nName: "+o.name+"\nMobile: "+o.phone+"\nAddress: "+o.address+(o.landmark?", "+o.landmark:"")+(o.mapLink?"\nMap: "+o.mapLink:"");
+  return "https://wa.me/"+number+"?text="+encodeURIComponent(t);
+}
+function mapsSearch(addr){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(addr);}
+
+/* ---------- views ---------- */
+var ICON={
+ shop:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v11H4z"/><path d="M9 20v-6h6v6"/>',
+ cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2.5l2.2 11h10l2-8H7"/>',
+ orders:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ admin:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+};
+function tab(id,label,badge){
+  return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.view=id;render();window.scrollTo(0,0);}},
+    [svg(ICON[id]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
+}
+
+function loginView(){
+  var err=h("div",{class:"err",role:"alert"});
+  if(window.MM_MODE==="admin"){
+    var gb=h("button",{class:"btn block",type:"button"},["Login with Google"]);
+    gb.addEventListener("click",function(){
+      err.textContent="";gb.disabled=true;
+      firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(){gb.disabled=false;}).catch(function(e){
+        gb.disabled=false;err.textContent=(e&&e.code==="auth/popup-blocked")?"Allow pop-ups for this site, then try again.":"Could not login with Google. Try again.";});
+    });
+    return h("div",{class:"login"},[h("div",{class:"card"},[
+      h("div",{class:"brand"},[h("i",{text:"M"}),"Meat Mart"]),
+      h("h1",{text:"Owner login"}),
+      h("p",{class:"muted",text:"Login with the Google account of the shop owner."}),
+      gb,err])]);
+  }
+  var name=h("input",{type:"text",id:"ln",autocomplete:"name",placeholder:"Your name",value:lsGet("mm_name","")});
+  var ph=h("input",{type:"tel",id:"lp",inputmode:"numeric",maxlength:"10",autocomplete:"tel-national",placeholder:"10 digit mobile number"});
+  var btn=h("button",{class:"btn block",type:"button"},["Continue"]);
+  btn.addEventListener("click",function(){
+    var n=name.value.trim(),p=ph.value.replace(/\D/g,"");
+    if(n.length<2){err.textContent="Enter your name.";return;}
+    if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter a valid 10 digit Indian mobile number.";return;}
+    err.textContent="";btn.disabled=true;
+    lsSet("mm_name",n);lsSet("mm_profile",{name:n,phone:p});
+    var cu=firebase.auth().currentUser;
+    var go=cu?Promise.resolve():firebase.auth().signInAnonymously();
+    go.then(function(){applyUser(firebase.auth().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
+  });
+  return h("div",{class:"login"},[h("div",{class:"card"},[
+    h("div",{class:"brand"},[h("i",{text:"M"}),"Meat Mart"]),
+    h("h1",{text:"Fresh meat, at your door"}),
+    h("p",{class:"muted",text:"Enter your name and mobile number to order. Pay cash when it arrives."}),
+    h("label",{class:"f","for":"ln"},["Name",name]),
+    h("label",{class:"f","for":"lp"},["Mobile number",ph]),
+    err,btn,
+    h("p",{class:"muted small",text:"Cash on delivery only. No advance payment."})
+  ])]);
+}
+
+function shopView(){
+  var prods=allProducts();var cats=["All"].concat(Array.from(new Set(prods.map(function(p){return p.cat;}))));
+  var list=prods.filter(function(p){return S.cat==="All"||p.cat===S.cat;});
+  var hr=new Date().getHours();var greet=hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
+  var mine=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
+  var el=h("main",null,[
+    h("div",{class:"hero"},[
+      h("p",{text:greet+", "+S.profile.name.split(" ")[0]}),
+      h("h1",{text:S.settings.shopOpen===false?"We are closed right now":"What are we cooking today?"}),
+      h("p",{text:S.settings.shopOpen===false?"You can look at the menu. Orders open soon.":"Cut and packed fresh on the day you order."}),
+      h("div",{class:"row"},[h("span",{class:"pill",text:"Cash on delivery"}),h("span",{class:"pill",text:"Fresh cut"}),
+        h("span",{class:"pill",text:Number(S.settings.fee)>0?"Delivery "+rupee(S.settings.fee):"Free delivery"})])
+    ]),
+    S.settings.notice?h("div",{class:"ok",text:S.settings.notice}):null,
+    mine.length?h("div",{class:"card row sb"},[
+      h("div",null,[h("b",{text:"Your last order  "+mine[0].id}),h("div",{class:"small muted",text:when(mine[0].ts)+" · "+rupee(mine[0].total)+" · "+mine[0].status})]),
+      h("button",{class:"btn soft sm",onclick:function(){reorder(mine[0]);}},["Order again"])
+    ]):null,
+    h("div",{class:"sec"},[
+      h("div",{class:"chips",role:"group","aria-label":"Categories"},cats.map(function(c){return h("button",{class:"chip","aria-pressed":S.cat===c,onclick:function(){S.cat=c;render();}},[c]);})),
+      !S.productsLoaded?h("div",{class:"empty",text:"Loading the menu"}):
+      !list.length?h("div",{class:"empty"},[h("b",{text:"The menu is being set up"}),h("span",{text:"Please check back soon."}),
+         S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";render();}},["Open admin menu"]):null]):
+      h("div",{class:"grid"},list.map(productCard))
+    ])
+  ]);
+  if(!S.dbOk)el.insertBefore(h("div",{class:"note",text:"Preview mode: orders stay on this phone. Use Send on WhatsApp after ordering."}),el.firstChild);
+  return el;
+}
+function reorder(o){o.items.forEach(function(i){var p=productById(i.id);if(p)S.cart[p.id]=i.qty;});saveCart();S.view="cart";render();}
+
+function stepper(p){
+  var q=S.cart[p.id]||0,st=p.step||1;
+  return h("div",{class:"step"},[
+    h("button",{"aria-label":"Less "+p.name,onclick:function(e){e.stopPropagation();setQty(p,q-st);}},["−"]),
+    h("output",{text:q?fmtQty(p,q):"0"}),
+    h("button",{"aria-label":"More "+p.name,onclick:function(e){e.stopPropagation();setQty(p,q+st);}},["+"])]);
+}
+function tileEl(p,round,size){
+  var st=[];if(round)st.push("border-radius:12px");if(size)st.push("height:"+size+"px;width:"+size+"px;border-radius:10px;font-size:16px;flex:none");
+  var t=h("div",{class:"tile tone-"+(TONES[p.cat]||"other"),style:st.length?st.join(";"):null});
+  if(typeof p.photo==="string"&&p.photo.indexOf("data:image/")===0){t.appendChild(h("img",{src:p.photo,alt:p.name||""}));}
+  else t.textContent=String(p.name||"").slice(0,2).toUpperCase();
+  return t;
+}
+function productCard(p){
+  var out=p.inStock===false;
+  var q=S.cart[p.id];
+  return h("div",{class:"card prod"},[
+    tileEl(p),
+    h("div",{class:"body"},[
+      h("h3",{text:p.name}),
+      h("div",{class:"small muted",text:p.cut||p.cat}),
+      h("div",{class:"foot"},[
+        h("div",null,[h("span",{class:"price",text:rupee(p.price)}),h("span",{class:"small muted",text:" / "+(p.unit==="pc"?"pack":"kg")})]),
+        out?h("span",{class:"pill bad",text:"Sold out"}):null]),
+      h("div",{class:"foot"},[
+        h("button",{class:"btn ghost sm",onclick:function(){openDetail(p);}},["Details"]),
+        out?null:(q?stepper(p):h("button",{class:"btn sm",onclick:function(){setQty(p,p.step||1);toast(p.name+" added");}},["Add"]))])
+    ])]);
+}
+function openDetail(p){
+  var out=p.inStock===false;
+  var sheet=h("div",{class:"sheet",role:"dialog","aria-label":p.name,onclick:function(e){if(e.target===sheet)sheet.remove();}},[
+    h("div",{class:"panel"},[
+      tileEl(p,true),
+      h("h2",{text:p.name}),
+      h("p",{class:"muted",text:p.desc||""}),
+      h("div",{class:"facts"},[
+        fact("Price",rupee(p.price)+" per "+(p.unit==="pc"?"pack":"kg")),
+        fact("Cut",p.cut||"Standard"),
+        fact("Freshness",p.shelf||"Cook within 24 hours"),
+        fact("Category",p.cat)]),
+      out?h("div",{class:"note",text:"This item is sold out today."}):h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Quantity"}),
+        stepper2(p,sheet)]),
+      h("button",{class:"btn ghost block",onclick:function(){sheet.remove();}},["Close"])
+    ])]);
+  document.body.appendChild(sheet);
+}
+function stepper2(p,sheet){
+  var st=p.step||1,q=S.cart[p.id]||0;
+  var out=h("output",{text:q?fmtQty(p,q):"0"});
+  function ch(d){q=Math.max(0,Math.round((q+d)*100)/100);if(q<st)q=0;out.textContent=q?fmtQty(p,q):"0";if(q){S.cart[p.id]=q;}else{delete S.cart[p.id];}saveCart();render();}
+  return h("div",{class:"step"},[h("button",{"aria-label":"Less",onclick:function(){ch(-st);}},["−"]),out,h("button",{"aria-label":"More",onclick:function(){ch(st);}},["+"])]);
+}
+function fact(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b})]);}
+
+function locBlock(ml,addr){
+  var st=h("div",{class:S.locLink?"ok":"small muted",text:S.locLink?"Location saved. Tap the button again to refresh it.":"Tap the button so the shop gets your exact pin on Google Maps."});
+  var btn=h("button",{class:"btn block",type:"button"},[S.locLink?"Update my location":"Use my current location"]);
+  var det=h("details",null,[h("summary",{text:"Location button not working? Use a Google Maps link"}),
+    h("div",{class:"stack",style:"margin-top:8px"},[
+      h("a",{class:"btn ghost sm",target:"_blank",rel:"noopener",href:"https://www.google.com/maps",onclick:function(e){var a=addr.value.trim();e.currentTarget.href=a?mapsSearch(a):"https://www.google.com/maps";}},["Open Google Maps"]),
+      h("label",{class:"f","for":"ml"},["Google Maps link",ml]),
+      h("p",{class:"small muted",text:"In Google Maps, tap your place, choose Share, copy the link and paste it here."})])]);
+  function fail(msg){btn.disabled=false;st.className="note";st.textContent=msg+" Paste a Google Maps link below instead.";det.open=true;}
+  btn.addEventListener("click",function(){
+    if(!navigator.geolocation){fail("This browser cannot share your location.");return;}
+    btn.disabled=true;st.className="small muted";st.textContent="Finding your location...";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var la=pos.coords.latitude.toFixed(6),lo=pos.coords.longitude.toFixed(6);
+      S.locLink="https://www.google.com/maps?q="+la+","+lo;lsSet("mm_loc",S.locLink);ml.value=S.locLink;
+      btn.disabled=false;btn.textContent="Update my location";st.className="ok";
+      st.textContent="Location saved, accurate to about "+Math.round(pos.coords.accuracy)+" m.";
+    },function(err){
+      fail(err&&err.code===1?"Location permission was blocked.":"Could not get your location.");
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
+  return h("div",{class:"stack"},[btn,st,det]);
+}
+function cartView(){
+  var lines=cartLines();
+  if(!lines.length)return h("main",null,[h("h2",{text:"Your cart"}),h("div",{class:"empty"},[h("span",{text:"Nothing here yet."}),h("button",{class:"btn",onclick:function(){S.view="shop";render();}},["Browse the menu"])])]);
+  var fee=Number(S.settings.fee)||0,sub=subtotal();
+  var addr=h("textarea",{id:"ad",placeholder:"House or flat no, floor, street, PIN",text:S.form.a,oninput:function(e){S.form.a=e.target.value;lsSet("mm_addr",S.form.a);}});
+  var lm=h("input",{type:"text",id:"lm",placeholder:"Landmark (optional)",value:S.form.l,oninput:function(e){S.form.l=e.target.value;}});
+  var ml=h("input",{type:"url",id:"ml",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);}});
+  var nt=h("input",{type:"text",id:"nt",placeholder:"Any note for the butcher (optional)",value:S.form.n,oninput:function(e){S.form.n=e.target.value;}});
+  var err=h("div",{class:"err",role:"alert"});
+  return h("main",null,[
+    h("h2",{text:"Your cart"}),
+    h("div",{class:"card"},lines.map(function(l){return h("div",{class:"line"},[
+      h("div",null,[h("b",{text:l.p.name}),h("div",{class:"small muted",text:rupee(l.p.price)+" / "+(l.p.unit==="pc"?"pack":"kg")})]),
+      h("div",{class:"stack",style:"justify-items:end"},[stepper(l.p),h("b",{text:rupee(l.p.price*l.q)})])]);}).concat([
+      h("div",{class:"line"},[h("span",{class:"muted",text:"Items"}),h("span",{text:rupee(sub)})]),
+      h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery"}),h("span",{text:fee?rupee(fee):"Free"})]),
+      h("div",{class:"line"},[h("b",{text:"Total to pay"}),h("span",{class:"tot",text:rupee(sub+fee)})])])),
+    h("div",{class:"card"},[
+      h("h3",{text:"Delivery location"}),
+      locBlock(ml,addr),
+      h("label",{class:"f","for":"ad"},["House or flat number, floor, street",addr]),
+      h("label",{class:"f","for":"lm"},["Landmark",lm]),
+      h("label",{class:"f","for":"nt"},["Note",nt])]),
+    h("div",{class:"cod"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small",text:"Pay when your order arrives. No online payment."})])]),
+    err,
+    h("button",{class:"btn block",disabled:S.settings.shopOpen===false,onclick:function(){
+      var a=addr.value.trim();
+      var m=ml.value.trim();
+      if(!m){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
+      if(!/^https:\/\//i.test(m)){err.textContent="The map link must start with https://";return;}
+      if(a.length<5){err.textContent="Enter your house or flat number and street.";return;}
+      if(sub<(Number(S.settings.minOrder)||0)){err.textContent="Minimum order is "+rupee(S.settings.minOrder)+".";return;}
+      lsSet("mm_addr",a);
+      placeOrder({address:a,landmark:lm.value.trim(),mapLink:m,note:nt.value.trim()});
+    }},[S.settings.shopOpen===false?"Shop is closed":"Place order · Cash on delivery"])
+  ]);
+}
+
+function doneView(){
+  var o=S.last.o,n=waNumber(S.settings.wa);
+  return h("main",null,[
+    h("div",{class:"hero"},[h("h1",{text:"Order placed"}),h("p",{text:"Order "+o.id+" · pay "+rupee(o.total)+" in cash on delivery."})]),
+    S.last.saved?h("div",{class:"ok",text:"The shop has your order and will confirm it shortly. Track it in Orders."}):
+      h("div",{class:"note",text:"Your order is saved on this phone. Send it on WhatsApp so the shop receives it."}),
+    n?h("a",{class:"btn block",target:"_blank",rel:"noopener",href:waLink(o,n),style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Send order on WhatsApp"]):null,
+    h("button",{class:"btn ghost block",onclick:function(){S.view="orders";render();}},["See my orders"])
+  ]);
+}
+
+function statusPill(s){var c=s==="Delivered"?"good":s==="Cancelled"?"bad":s==="New"?"warn":"acc";return h("span",{class:"pill "+c,text:s});}
+function orderCard(o,admin){
+  var mapUrl=safeUrl(o.mapLink);
+  var kids=[
+    h("div",{class:"row sb"},[h("b",{text:o.id}),statusPill(o.status)]),
+    h("div",{class:"small muted",text:when(o.ts)+" · Cash on delivery"}),
+    h("div",{class:"items",text:o.items.map(function(i){return i.name+" × "+fmtQty(i,i.qty);}).join(", ")}),
+    h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Total"}),h("span",{class:"tot",text:rupee(o.total)})])];
+  if(admin){
+    kids.push(h("div",{class:"fact"},[h("b",{text:"Customer"}),h("span",{text:o.name+" · "+o.phone})]));
+    kids.push(h("div",{class:"fact"},[h("b",{text:"Address"}),h("span",{text:o.address+(o.landmark?" ("+o.landmark+")":"")})]));
+    if(o.note)kids.push(h("div",{class:"fact"},[h("b",{text:"Note"}),h("span",{text:o.note})]));
+    kids.push(h("div",{class:"row"},[
+      h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:mapUrl||mapsSearch(o.address)},[mapUrl?"Open customer pin":"Search address on map"]),
+      h("a",{class:"btn ghost sm",href:"tel:"+o.phone},["Call"])]));
+    kids.push(h("div",{class:"statusbar"},STATUSES.map(function(s){return h("button",{class:"chip","aria-pressed":o.status===s,onclick:function(){if(o.status!==s)setStatus(o,s);}},[s]);})));
+    var del=h("button",{class:"btn ghost sm",onclick:function(){if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Tap again to delete";return;}deleteOrder(o);}},["Delete order"]);
+    kids.push(del);
+  }
+  return h("div",{class:"card order"},kids);
+}
+function ordersView(){
+  var list=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
+  return h("main",null,[h("h2",{text:"My orders"}),
+    list.length?h("div",{class:"stack"},list.map(function(o){return h("div",{class:"stack"},[orderCard(o,false),
+      h("button",{class:"btn soft sm",onclick:function(){reorder(o);}},["Order again"])]);})):
+    h("div",{class:"empty"},[h("span",{text:"You have not placed an order yet."}),h("button",{class:"btn",onclick:function(){S.view="shop";render();}},["Browse the menu"])])]);
+}
+function meView(){
+  return h("main",null,[h("h2",{text:"Account"}),
+    h("div",{class:"card"},[h("div",{class:"line"},[h("span",{class:"muted",text:"Name"}),h("b",{text:S.profile.name})]),
+      h("div",{class:"line"},[h("span",{class:"muted",text:"Mobile"}),h("b",{text:"+91 "+S.profile.phone})]),
+      S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
+      h("button",{class:"btn ghost block",onclick:function(){S.profile=null;lsSet("mm_profile",null);render();}},["Log out"])]),
+    h("p",{class:"muted small",text:"Cash on delivery on every order."})]);
+}
+
+/* ---------- admin ---------- */
+function adminView(){
+  var tabs=[["orders","Orders"],["menu","Menu"],["settings","Shop settings"]];
+  var body=S.adminTab==="orders"?adminOrders():S.adminTab==="menu"?adminMenu():adminSettings();
+  return h("main",null,[h("h2",{text:"Admin"}),
+    h("div",{class:"chips"},tabs.map(function(t){return h("button",{class:"chip","aria-pressed":S.adminTab===t[0],onclick:function(){S.adminTab=t[0];render();}},[t[1]]);})),body]);
+}
+function adminOrders(){
+  var all=ordersFlat();
+  var open=all.filter(function(o){return o.status==="New"||o.status==="Confirmed"||o.status==="Out for delivery";});
+  var today=all.filter(function(o){return new Date(o.ts).toDateString()===new Date().toDateString()&&o.status!=="Cancelled";});
+  var rev=today.reduce(function(a,o){return a+o.total;},0);
+  var f=S.orderFilter;var shown=f==="Open"?open:f==="All"?all:all.filter(function(o){return o.status===f;});
+  return h("div",{class:"stack"},[
+    h("div",{class:"grid",style:"grid-template-columns:repeat(3,1fr)"},[
+      h("div",{class:"card"},[h("span",{class:"small muted",text:"New orders"}),h("span",{class:"tot",text:String(all.filter(function(o){return o.status==="New";}).length)})]),
+      h("div",{class:"card"},[h("span",{class:"small muted",text:"Today"}),h("span",{class:"tot",text:String(today.length)})]),
+      h("div",{class:"card"},[h("span",{class:"small muted",text:"Today to collect"}),h("span",{class:"tot",text:rupee(rev)})])]),
+    h("div",{class:"chips"},["Open","All"].concat(STATUSES).map(function(s){return h("button",{class:"chip","aria-pressed":f===s,onclick:function(){S.orderFilter=s;render();}},[s]);})),
+    !S.dbOk?h("div",{class:"note",text:"Live orders need the shop database. Open this app from your Claude account."}):null,
+    shown.length?h("div",{class:"stack"},shown.map(function(o){return orderCard(o,true);})):h("div",{class:"empty",text:"No orders here yet. New orders appear live."})]);
+}
+function compressPhoto(file){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();
+    fr.onerror=function(){rej();};
+    fr.onload=function(){var img=new Image();
+      img.onerror=function(){rej();};
+      img.onload=function(){
+        var sc=Math.min(1,560/Math.max(img.width,img.height));
+        var c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        var q=0.82,d=c.toDataURL("image/jpeg",q);
+        while(d.length>150000&&q>0.35){q-=0.1;d=c.toDataURL("image/jpeg",q);}
+        res(d);};
+      img.src=fr.result;};
+    fr.readAsDataURL(file);});
+}
+function adminMenu(){
+  var ps=S.products;
+  return h("div",{class:"stack"},[
+    h("div",{class:"row sb"},[h("h3",{text:"Menu ("+ps.length+" items)"}),h("button",{class:"btn sm",onclick:function(){openEditor(null);}},["Add item"])]),
+    !ps.length?h("div",{class:"empty"},[h("b",{text:"Your menu is empty"}),h("span",{text:"Load nine ready items, then change prices and photos."}),
+      h("button",{class:"btn",onclick:loadStarter},["Load starter menu"])]):null,
+    ps.length?h("div",{class:"stack"},ps.map(adminProdRow)):null]);
+}
+function adminProdRow(p){
+  var inp=h("input",{type:"number",min:"1",value:String(p.price),"aria-label":"Price for "+p.name,style:"max-width:110px"});
+  return h("div",{class:"card"},[
+    h("div",{class:"row",style:"flex-wrap:nowrap"},[tileEl(p,false,56),
+      h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:p.cat+" · "+rupee(p.price)+(p.unit==="pc"?" per pack":" per kg")})]),
+      h("button",{class:"chip","aria-pressed":p.inStock!==false,onclick:function(){S.db.doc("products/"+p.id).update({inStock:p.inStock===false});}},[p.inStock===false?"Sold out":"In stock"])]),
+    h("div",{class:"row"},[inp,
+      h("button",{class:"btn soft sm",onclick:async function(){var v=Number(inp.value);if(!(v>0)){toast("Enter a valid price.");return;}
+        try{await S.db.doc("products/"+p.id).update({price:v});toast("Price updated");}catch(e){toast("Could not save.");}}},["Save price"]),
+      h("button",{class:"btn ghost sm",onclick:function(){openEditor(p);}},["Edit all details and photo"])])]);
+}
+function openEditor(p0){
+  var isNew=!p0;
+  var p=p0?Object.assign({},p0):{name:"",cat:"Chicken",price:"",unit:"kg",cut:"",desc:"",shelf:"Cook within 24 hours",inStock:true,photo:""};
+  var photo=p.photo||"";
+  var cats=Array.from(new Set(["Chicken","Mutton","Fish","Eggs & More"].concat(S.products.map(function(x){return x.cat;}))));
+  var nm=h("input",{type:"text",id:"en",value:p.name||""});
+  var ct=h("input",{type:"text",id:"ec",value:p.cat||"",setAttribute:null,list:"ecl"});
+  var dl=h("datalist",{id:"ecl"},cats.map(function(c){return h("option",{value:c});}));
+  var pr=h("input",{type:"number",id:"ep",min:"1",inputmode:"decimal",value:String(p.price||"")});
+  var un=h("select",{id:"eu"},[h("option",{value:"kg",text:"per kg"}),h("option",{value:"pc",text:"per pack or piece"})]);un.value=p.unit==="pc"?"pc":"kg";
+  var cu=h("input",{type:"text",id:"ecu",value:p.cut||""});
+  var sh=h("input",{type:"text",id:"esh",value:p.shelf||""});
+  var ds=h("textarea",{id:"eds",text:p.desc||""});
+  var stk=h("select",{id:"est"},[h("option",{value:"1",text:"In stock"}),h("option",{value:"0",text:"Sold out"})]);stk.value=p.inStock===false?"0":"1";
+  var prevBox=h("div",{class:"photo-prev"});
+  function drawPrev(){prevBox.textContent="";var q=Object.assign({},p,{photo:photo,name:nm.value||p.name});prevBox.appendChild(tileEl(q,true));}
+  var file=h("input",{type:"file",id:"ef",accept:"image/*"});
+  file.addEventListener("change",async function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    try{photo=await compressPhoto(f);drawPrev();toast("Photo ready. Tap Save.");}catch(e){toast("Could not read that photo.");}
+  });
+  drawPrev();
+  var del=isNew?null:h("button",{class:"btn ghost sm",onclick:async function(){
+    if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Tap again to delete this item";return;}
+    try{await S.db.doc("products/"+p0.id).delete();sheet.remove();toast("Item removed");}catch(e){toast("Could not remove.");}}},["Delete item"]);
+  var sheet=h("div",{class:"sheet",role:"dialog","aria-label":isNew?"Add item":"Edit item",onclick:function(e){if(e.target===sheet)sheet.remove();}},[
+    h("div",{class:"panel"},[
+      h("h2",{text:isNew?"Add item":"Edit item"}),
+      prevBox,
+      h("label",{class:"f","for":"ef"},["Photo (from gallery or camera)",file]),
+      photo?h("button",{class:"btn ghost sm",onclick:function(){photo="";drawPrev();}},["Remove photo"]):null,
+      h("label",{class:"f","for":"en"},["Name",nm]),
+      h("label",{class:"f","for":"ec"},["Category (pick or type a new one)",ct]),dl,
+      h("div",{class:"row"},[h("label",{class:"f","for":"ep",style:"flex:1"},["Price in rupees",pr]),h("label",{class:"f","for":"eu",style:"flex:1"},["Sold",un])]),
+      h("label",{class:"f","for":"ecu"},["Cut",cu]),
+      h("label",{class:"f","for":"esh"},["Freshness note",sh]),
+      h("label",{class:"f","for":"eds"},["Description",ds]),
+      h("label",{class:"f","for":"est"},["Stock",stk]),
+      h("button",{class:"btn block",onclick:async function(){
+        var n=nm.value.trim(),v=Number(pr.value),c=ct.value.trim();
+        if(!n||!(v>0)||!c){toast("Enter name, category and price.");return;}
+        var id=isNew?(n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"item")+"-"+Date.now().toString(36):p0.id;
+        var data={name:n,cat:c,price:v,unit:un.value,step:un.value==="pc"?1:0.5,cut:cu.value.trim(),desc:ds.value.trim(),shelf:sh.value.trim(),inStock:stk.value==="1",photo:photo};
+        try{await S.db.doc("products/"+id).set(data);sheet.remove();toast("Saved");}catch(e){toast("Could not save. Try a smaller photo.");}
+      }},["Save"]),
+      del,
+      h("button",{class:"btn ghost block",onclick:function(){sheet.remove();}},["Cancel"])])]);
+  document.body.appendChild(sheet);
+}
+async function loadStarter(){
+  try{await Promise.all(STARTER.map(function(p){var d=Object.assign({inStock:true},p);delete d.id;return S.db.doc("products/"+p.id).set(d);}));toast("Starter menu loaded");}
+  catch(e){toast("Could not load. Try again.");}
+}
+function adminSettings(){
+  var s0=S.settings;
+  var name=h("input",{type:"text",id:"sn",value:s0.shopName||"Meat Mart"});
+  var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
+  var fee=h("input",{type:"number",id:"sf",min:"0",value:String(Number(s0.fee)||0)});
+  var mo=h("input",{type:"number",id:"sm",min:"0",value:String(Number(s0.minOrder)||0)});
+  var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp number",value:s0.wa||""});
+  var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, mutton fresh from 8 AM",text:s0.notice||""});
+  return h("div",{class:"card"},[h("h3",{text:"Shop settings"}),
+    h("label",{class:"f","for":"sn"},["Shop name",name]),
+    h("label",{class:"f","for":"so"},["Shop status",open]),
+    h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
+    h("label",{class:"f","for":"sm"},["Minimum order in rupees (0 for none)",mo]),
+    h("label",{class:"f","for":"sw"},["Your WhatsApp number for orders",wa]),
+    h("label",{class:"f","for":"sx"},["Offer or notice shown to customers",nt]),
+    h("p",{class:"small muted",text:"After ordering, customers can send the order to your WhatsApp number. This reaches you even when live orders are not available to them."}),
+    h("button",{class:"btn",onclick:async function(){
+      try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:Number(fee.value)||0,minOrder:Number(mo.value)||0,wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Meat Mart",notice:nt.value.trim()});toast("Settings saved");}
+      catch(e){toast("Could not save.");}}},["Save settings"])]);
+}
+
+/* ---------- shell ---------- */
+function render(){
+  var root=document.getElementById("app");root.textContent="";
+  var shell=h("div",{class:"wrap"});
+  if(!S.ready){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty",text:"Loading"})]));return;}
+  if(S.setup){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},[h("b",{text:"Setup not finished"}),h("span",{text:"Open public/config.js and paste your Firebase settings. The README explains how."})])]));return;}
+  if(window.MM_MODE==="admin"&&S.profile&&!S.isAdmin){
+    root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},!S.ready?[h("span",{text:"Loading"})]:[h("b",{text:"This page is for the shop owner only"}),h("span",{text:"This Google account is not the shop owner."}),h("button",{class:"btn",onclick:function(){firebase.auth().signOut();}},["Sign out"])])]));
+    return;
+  }
+  if(!S.profile){root.appendChild(h("div",{class:"wrap"},[loginView()]));return;}
+  root.appendChild(h("div",{class:"top"},[h("div",{class:"wrap"},[
+    h("div",{class:"brand"},[h("i",{text:"M"}),S.settings.shopName||"Meat Mart"]),h("div",{class:"sp"}),h("span",{class:"chip-user",text:S.profile.name})])]));
+  var v=S.view;var node;
+  var adm=S.isAdmin&&!S.asCustomer;if(v==="admin"&&!adm)v=S.view="shop";
+  node=v==="shop"?shopView():v==="cart"?cartView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
+  if(S.demo)shell.appendChild(h("div",{class:"note",style:"margin-top:12px",text:window.MM_MODE==="admin"?"Admin demo: sample orders aur menu. Data sirf is page mein rehta hai.":window.MM_MODE==="customer"?"Customer demo: customer ko sirf ye dikhta hai. Data sirf is page mein rehta hai.":"Demo: Admin tab bhi dikhega. Data sirf is page mein rehta hai."}));
+  shell.appendChild(node);root.appendChild(shell);
+  var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},window.MM_MODE==="admin"?[tab("admin","Admin")]:[tab("shop","Shop"),tab("cart","Cart",cartCount()),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
+  root.appendChild(n);
+}
+boot();
+})();
+</script>
+</body>
+</html>
