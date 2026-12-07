@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#a3152b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="preload" as="image" href="logo.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -130,6 +131,13 @@ a{color:var(--accent)}
 @keyframes fill{to{transform:scaleX(1)}}
 @keyframes splashOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.splash,.splash *,.login-logo{animation-duration:.01s!important;animation-delay:0s!important}.splash{animation-delay:.9s!important}}
+.boot{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;background:#fff;padding:24px;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)))}
+.boot img{width:min(240px,64vw);height:auto;animation:bootPulse 1.4s ease-in-out infinite}
+.boot .bar{width:min(160px,44vw);height:4px;border-radius:4px;background:#e3e8f5;overflow:hidden}
+.boot .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#0b5bd3,#0a1030);border-radius:4px;animation:bootSlide 1.1s ease-in-out infinite}
+@keyframes bootPulse{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes bootSlide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.boot img,.boot .bar i{animation:none}}
 </style>
 
 </head>
@@ -280,7 +288,10 @@ function boot(){
   firebase.initializeApp(window.FIREBASE_CONFIG);
   S.db=makeFirebaseDb(firebase.firestore());
   firebase.auth().languageCode="en";
-  firebase.auth().onAuthStateChanged(applyUser);
+  var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
+  try{
+    firebase.auth().onAuthStateChanged(function(u){clearTimeout(authTimer);S.authSlow=false;applyUser(u);},function(){clearTimeout(authTimer);S.ready=true;render();});
+  }catch(e){clearTimeout(authTimer);S.ready=true;render();}
   if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
 }
 
@@ -744,7 +755,7 @@ function adminSettings(){
 function render(){
   var root=document.getElementById("app");root.textContent="";
   var shell=h("div",{class:"wrap"});
-  if(!S.ready){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty",text:"Loading"})]));return;}
+  if(!S.ready){root.appendChild(h("div",{class:"boot",role:"status","aria-label":"Loading"},[h("img",{src:"logo.png",alt:"Tusim"}),h("div",{class:"bar"},[h("i")])]));return;}
   if(S.setup){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},[h("b",{text:"Setup not finished"}),h("span",{text:"Open public/config.js and paste your Firebase settings. The README explains how."})])]));return;}
   if(window.MM_MODE==="admin"&&S.profile&&!S.isAdmin){
     root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},!S.ready?[h("span",{text:"Loading"})]:[h("b",{text:"This page is for the shop owner only"}),h("span",{text:"This Google account is not the shop owner."}),h("button",{class:"btn",onclick:function(){firebase.auth().signOut();}},["Sign out"])])]));
