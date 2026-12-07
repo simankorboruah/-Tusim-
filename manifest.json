@@ -1,13 +1,12 @@
-{
-  "name": "Meat Mart",
-  "short_name": "Meat Mart",
+  "name": "Tusim",
+  "short_name": "Tusim",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#a3152b",
-  "theme_color": "#a3152b",
+  "background_color": "#ffffff",
+  "theme_color": "#0b5bd3",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
   ]
-}
+    }
