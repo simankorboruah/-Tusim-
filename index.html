@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tusim</title>
-<meta name="theme-color" content="#a3152b">
+<meta name="theme-color" content="#0b5bd3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="preload" as="image" href="logo.png">
@@ -14,19 +14,19 @@
 <style>
 /* Layout: sticky top bar + single column mobile-first shell with bottom tab bar; wide screens centre a 980px column. */
 :root{
-  --bg:#f4f3f4; --surface:#ffffff; --ink:#1d1a1c; --muted:#6b6468; --line:#e3dfe1;
-  --accent:#a3152b; --accent-ink:#ffffff; --accent-soft:#f7e3e6;
+  --bg:#f3f6fc; --surface:#ffffff; --ink:#0a1030; --muted:#5f6a88; --line:#e0e6f3;
+  --accent:#0b5bd3; --accent-ink:#ffffff; --accent-soft:#e3edfc; --navy:#0a1030; --gold:#ffd166;
   --good:#1f7a4d; --good-soft:#e1f2ea; --warn:#9a5b00; --warn-soft:#fbefd9; --bad:#b3261e; --bad-soft:#f9e1df;
   --font-head:'Space Grotesk','Segoe UI',system-ui,sans-serif;
   --font-body:'Inter','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#141113; --surface:#1e1a1c; --ink:#f3eef0; --muted:#a39aa0; --line:#352f32;
-  --accent:#e0566d; --accent-ink:#1a0b0e; --accent-soft:#3a1c23;
+  --bg:#0b0e1c; --surface:#141829; --ink:#eef1fa; --muted:#9aa3bd; --line:#262f4d;
+  --accent:#6ea2f5; --accent-ink:#06142e; --accent-soft:#16264a; --navy:#050816;
   --good:#5cc592; --good-soft:#17312a; --warn:#e5a94d; --warn-soft:#352a14; --bad:#ef7b73; --bad-soft:#3a1d1b; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#141113; --surface:#1e1a1c; --ink:#f3eef0; --muted:#a39aa0; --line:#352f32;
-  --accent:#e0566d; --accent-ink:#1a0b0e; --accent-soft:#3a1c23;
+  --bg:#0b0e1c; --surface:#141829; --ink:#eef1fa; --muted:#9aa3bd; --line:#262f4d;
+  --accent:#6ea2f5; --accent-ink:#06142e; --accent-soft:#16264a; --navy:#050816;
   --good:#5cc592; --good-soft:#17312a; --warn:#e5a94d; --warn-soft:#352a14; --bad:#ef7b73; --bad-soft:#3a1d1b; color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0}
@@ -138,6 +138,140 @@ a{color:var(--accent)}
 @keyframes bootPulse{0%,100%{opacity:.78}50%{opacity:1}}
 @keyframes bootSlide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.boot img,.boot .bar i{animation:none}}
+
+/* ---- Tusim shop UI ---- */
+[hidden]{display:none!important}
+h1{font-size:26px}
+body.lg{background:linear-gradient(165deg,#0a1030 0%,#0b3a8f 55%,#0b5bd3 100%) fixed;color:#fff}
+body.lg::before{background:transparent}
+body.lg .login .card{background:#fff;color:#0a1030;border:0;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+body.lg .login .muted{color:#5f6a88}
+body.lg .login label.f{color:#0a1030}
+body.lg .login input{background:#fff;color:#0a1030;border-color:#d5dcee}
+.phrow{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.phrow span{padding:0 12px;font-weight:600;color:var(--muted);border-right:1px solid var(--line);align-self:stretch;display:grid;place-items:center}
+.phrow input{border:0;border-radius:0;min-height:44px}
+body.lg .phrow{background:#fff}
+.ctr{text-align:center}
+.btn.big{min-height:50px;font-size:16px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.grow{flex:1}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.btn.add{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);min-height:34px;padding:6px 16px}
+.btn.block.big,.btn .ico{vertical-align:middle}
+.ico{display:inline-grid;width:20px;height:20px;flex:none}
+.ico svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.block{display:flex}
+.round{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:0 1px 4px rgba(10,16,48,.18);flex:none}
+.round svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn{border:0;background:var(--bg);color:var(--muted);border-radius:10px;width:36px;height:36px;display:grid;place-items:center}
+.icon-btn .ico{width:18px;height:18px}
+.hd{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(160deg,#0a1030,#0b4bb3 70%,#0b5bd3);color:#fff;border-radius:0 0 26px 26px;display:grid;gap:12px}
+.hd-row{display:flex;align-items:center;gap:10px}
+.brand.w{color:#fff;font-size:22px}.brand.w i{background:#fff;color:#0b5bd3}
+.locrow{display:flex;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:8px 12px;text-align:left}
+.locrow .lt{flex:1;min-width:0;display:grid}.locrow small{opacity:.8;font-size:12px}.locrow b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locrow .km{font-size:13px;font-weight:600;opacity:.9}
+.lic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.sb2{display:flex;align-items:center;gap:8px;background:var(--surface);color:var(--muted);border-radius:14px;padding:0 12px;min-height:46px}
+.sb2 input{border:0;background:transparent;color:var(--ink);padding:0;min-height:44px;border-radius:0}
+.sb2 input:focus{outline:none}
+.banner{border-radius:18px;padding:18px;color:#fff;display:grid;gap:6px;background:linear-gradient(135deg,#0b5bd3,#0a1030);background-size:cover;background-position:center;justify-items:start}
+.banner small{font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-size:11px}
+.banner h2{font-size:22px;max-width:18ch}.banner p{margin:0;opacity:.9;max-width:32ch}
+.strip{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.strip.col{display:grid;gap:10px}
+.sic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .3s}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cgrid.c3{grid-template-columns:repeat(3,1fr)}
+.ctile{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 4px;display:grid;gap:6px;justify-items:center;text-align:center;font-weight:600;font-size:12.5px;color:var(--ink);min-width:0}
+.ctile small{color:var(--muted);font-weight:500;font-size:12px}
+.cic{width:60px;height:60px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font-size:30px;overflow:hidden}
+.cgrid.c3 .cic{width:76px;height:76px;font-size:36px}
+.cic img{width:100%;height:100%;object-fit:cover}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.grid2{grid-template-columns:repeat(3,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(6,1fr)}}
+.pc{padding:0;overflow:hidden;gap:0;cursor:pointer}
+.pimg{position:relative}.pimg .tile{height:130px;border-radius:0}
+.heart{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0a1030;display:grid;place-items:center}
+.heart svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
+.heart.on{color:#e0245e}.heart.on svg{fill:currentColor}
+.soldtag{position:absolute;left:8px;bottom:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:600;padding:2px 9px}
+.pb{padding:10px 12px 12px;display:grid;gap:4px}
+.pn{font-size:15px;line-height:1.25}
+.pc .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pc .step button{width:30px;height:32px}.pc .step output{min-width:48px;font-size:13px}
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.hscroll .pc{flex:0 0 160px;scroll-snap-align:start}
+.pbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;background:var(--bg);padding:12px 0 8px}
+.pbar h2{font-size:20px}
+.pdp{padding-bottom:84px}
+.pdp-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;z-index:5}
+.pdp-top .heart{position:static}
+.pdp-img{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));background:var(--surface)}
+.pdp-img .tile{height:min(46vh,340px);border-radius:0;font-size:56px}
+.price.big{font-size:28px}
+.trust{display:flex;gap:12px;padding-top:10px;border-top:1px solid var(--line)}
+.tic{width:34px;height:34px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center;flex:none}
+.bbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bbar .bp{font-family:var(--font-head);font-size:20px}
+.cpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:22;border:0;background:var(--navy);color:#fff;border-radius:99px;padding:12px 18px;display:flex;align-items:center;gap:10px;font-weight:600;box-shadow:0 8px 24px rgba(10,16,48,.35);max-width:calc(100vw - 32px);white-space:nowrap}
+.cline .chip{justify-self:start}
+.cline{display:grid;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}.cline:last-child{border-bottom:0}
+.segs{display:flex;background:var(--accent-soft);border-radius:14px;padding:4px;gap:4px}
+.seg2{flex:1;border:0;background:transparent;border-radius:10px;padding:10px;font-weight:600;color:var(--muted)}
+.seg2[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(10,16,48,.12)}
+.dbox{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px}
+.dbox.okb{background:var(--good-soft);color:var(--good)}.dbox.badb{background:var(--bad-soft);color:var(--bad)}
+.req{background:var(--bad-soft);color:var(--bad);border-radius:99px;font-size:11px;padding:1px 8px;margin-left:6px}
+.pay{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.pay.off{opacity:.55}.pay.on{border-color:var(--accent);background:var(--accent-soft)}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}.radio.sel{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
+.trk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;counter-reset:s}
+.trk li{text-align:center;font-size:11.5px;font-weight:600;color:var(--muted);position:relative;padding-top:20px}
+.trk li::before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--line);z-index:1}
+.trk li::after{content:"";position:absolute;top:8px;left:-50%;width:100%;height:3px;background:var(--line)}
+.trk li:first-child::after{display:none}
+.trk li.done,.trk li.now{color:var(--accent)}
+.trk li.done::before,.trk li.now::before{background:var(--accent)}
+.trk li.done::after,.trk li.now::after{background:var(--accent)}
+.trk li.now::before{box-shadow:0 0 0 5px var(--accent-soft)}
+.prof{flex-direction:row;display:flex;align-items:center;gap:14px}
+.av{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--font-head);font-weight:700;font-size:22px;flex:none}
+.pname{font-size:18px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sq{text-align:left;color:var(--ink);gap:4px;justify-items:start}.sq .ico{color:var(--accent);width:24px;height:24px}.sq small{color:var(--muted)}
+.mlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mrow{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);color:var(--ink)}
+.mrow:last-child{border-bottom:0}.mrow .mt{flex:1;min-width:0;display:grid}.mrow small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mic{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.mrow.danger{color:var(--bad)}.mrow.danger .mic{background:var(--bad-soft);color:var(--bad)}
+.linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;padding:8px}
+main{padding-bottom:12px}
+.tabs .tab{font-size:11.5px}
+
+.bwrap{position:relative;min-width:0;max-width:100%}
+.btrack{min-width:0;max-width:100%;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:18px;scrollbar-width:none}
+.btrack::-webkit-scrollbar{display:none}
+.bslide{flex:0 0 100%;max-width:100%;box-sizing:border-box;scroll-snap-align:start;min-width:0;min-height:168px;align-content:center}
+.banner.b2{background:linear-gradient(135deg,#0a8f6a,#0a3d5c)}
+.banner.b3{background:linear-gradient(135deg,#7a3bd1,#0a1030)}
+.bdots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.bdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.bdots i.on{width:20px;border-radius:6px;background:var(--accent)}
+.gate{display:grid;gap:14px;justify-items:center;text-align:center;padding-top:clamp(24px,9vh,80px);max-width:460px;margin:0 auto}
+.gate>.stack{width:100%;text-align:left}
+.rings{position:relative;width:200px;height:200px;display:grid;place-items:center;margin-bottom:8px}
+.rings span{position:absolute;border-radius:50%;display:grid;place-items:center}
+.rings .r3{inset:0;border:2px solid var(--line);animation:ringPulse 2.4s ease-out infinite}
+.rings .r2{inset:26px;border:2px solid var(--line)}
+.rings .r1{inset:62px;background:var(--accent-soft);color:var(--accent)}
+.rings .r1 .ico{width:34px;height:34px}
+@keyframes ringPulse{0%{transform:scale(.92);opacity:.4}60%{opacity:1}100%{transform:scale(1.04);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.rings .r3{animation:none}}
 </style>
 
 </head>
@@ -192,9 +326,13 @@ var TONES={"Chicken":"chicken","Mutton":"mutton","Fish":"fish","Eggs & More":"eg
 /* ---------- state ---------- */
 var S={db:null,uid:null,isAdmin:false,dbOk:false,
   profile:lsGet("mm_profile",null),cart:lsGet("mm_cart",{}),
-  products:[],productsLoaded:false,settings:{shopOpen:true,fee:0,wa:"",shopName:"Tusim",minOrder:0,notice:""},
+  products:[],productsLoaded:false,settings:{shopOpen:true,fee:10,perKm:1,freeAbove:499,packaging:0,radius:8,lat:"",lng:"",eta:"",wa:"",shopName:"Tusim",minOrder:0,notice:"",bannerTitle:"",bannerSub:"",bannerPhoto:""},
   myOrders:lsGet("mm_orders",{}),allOrders:[],
-  view:"shop",cat:"All",adminTab:"orders",orderFilter:"Open",last:null,note:null,form:{a:lsGet("mm_addr",""),l:"",n:""},locLink:lsGet("mm_loc","")};
+  view:"shop",cat:"All",pid:null,stack:[],adminTab:"orders",orderFilter:"Open",last:null,note:null,
+  form:{a:lsGet("mm_addr",""),n:"",who:"me",rn:"",rp:""},locLink:lsGet("mm_loc",""),
+  wish:lsGet("mm_wish",{}),inotes:lsGet("mm_inotes",{}),inoteOpen:{},
+  coords:lsGet("mm_coords",null),area:lsGet("mm_area",""),locMsg:""};
+if(!S.coords)S.coords=null;
 var STATUSES=["New","Confirmed","Out for delivery","Delivered","Cancelled"];
 
 function allProducts(){return S.products.length?S.products:(S.dbOk?[]:STARTER.map(function(p){return Object.assign({inStock:true},p);}));}
@@ -296,11 +434,13 @@ function boot(){
 }
 
 async function placeOrder(form){
-  var lines=cartLines();var sub=subtotal();var fee=Number(S.settings.fee)||0;
+  var lines=cartLines();var t=totals();
   var id="MM"+Date.now().toString(36).toUpperCase();
-  var o={id:id,name:S.profile.name,phone:S.profile.phone,address:form.address,landmark:form.landmark,mapLink:form.mapLink,note:form.note,
-    items:lines.map(function(l){return {id:l.p.id,name:l.p.name,qty:l.q,unit:l.p.unit,price:l.p.price};}),
-    subtotal:sub,fee:fee,total:sub+fee,payment:"COD",status:"New",ts:Date.now()};
+  var other=form.who==="other";
+  var o={id:id,name:other?form.rname:S.profile.name,phone:other?form.rphone:S.profile.phone,who:form.who,orderedBy:other?S.profile.name+" · "+S.profile.phone:"",
+    address:form.address,landmark:"",mapLink:form.mapLink,note:form.note,dist:t.dist!=null?Math.round(t.dist*10)/10:null,
+    items:lines.map(function(l){var i={id:l.p.id,name:l.p.name,qty:l.q,unit:l.p.unit,price:l.p.price};if(S.inotes[l.p.id])i.note=S.inotes[l.p.id];return i;}),
+    subtotal:t.sub,fee:t.fee,pack:t.pack,total:t.total,payment:"COD",status:"New",ts:Date.now()};
   var saved=false;
   if(S.db&&S.uid){
     try{
@@ -310,7 +450,7 @@ async function placeOrder(form){
     }catch(e){saved=false;}
   }
   S.myOrders[id]=o;lsSet("mm_orders",S.myOrders);
-  S.cart={};saveCart();S.form.l="";S.form.n="";S.locLink="";lsSet("mm_loc","");S.last={o:o,saved:saved};S.view="done";render();
+  S.cart={};saveCart();S.inotes={};lsSet("mm_inotes",{});S.inoteOpen={};S.form.n="";S.stack=[];S.last={o:o,saved:saved};S.view="done";render();window.scrollTo(0,0);
 }
 async function setStatus(o,status){
   try{var ob={};ob[o.id]={status:status};await S.db.doc("orders/"+o.uid).update({orders:ob});toast("Marked "+status);}
@@ -329,16 +469,56 @@ function mapsSearch(addr){return "https://www.google.com/maps/search/?api=1&quer
 
 /* ---------- views ---------- */
 var ICON={
- shop:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v11H4z"/><path d="M9 20v-6h6v6"/>',
+ shop:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ cats:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
  cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2.5l2.2 11h10l2-8H7"/>',
  orders:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
  me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
- admin:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+ admin:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
+ pin:'<path d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+ trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ help:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+ out:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>',
+ check:'<path d="M5 12l5 5 9-10"/>'
 };
+function ic(n){var s=h("span",{class:"ico"});s.appendChild(svg(ICON[n]));return s;}
 function tab(id,label,badge){
-  return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.view=id;render();window.scrollTo(0,0);}},
+  return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.stack=[];S.view=id;S.cat="All";render();window.scrollTo(0,0);}},
     [svg(ICON[id]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
 }
+
+/* ---------- money, delivery, navigation helpers ---------- */
+var CAT_EMO={"Chicken":"🍗","Mutton":"🥩","Fish":"🐟","Eggs & More":"🥚"};
+var FLOW=["New","Confirmed","Out for delivery","Delivered"];
+function num(v){var n=Number(v);return isFinite(n)?n:0;}
+function shopLoc(){var s=S.settings;if(s.lat==null||s.lat===""||s.lng==null||s.lng==="")return null;var la=Number(s.lat),lo=Number(s.lng);return (isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null;}
+function distKm(a,b){var R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function myDist(){var sl=shopLoc();if(!sl||!S.coords)return null;return distKm(sl,S.coords);}
+function inArea(){var d=myDist(),r=num(S.settings.radius);if(d==null||!r)return true;return d<=r;}
+function totals(){var sub=subtotal(),d=myDist(),fa=num(S.settings.freeAbove);var free=fa>0&&sub>=fa;
+  var fee=free?0:num(S.settings.fee)+num(S.settings.perKm)*Math.ceil(d||0);var pack=sub>0?num(S.settings.packaging):0;
+  return {sub:sub,fee:fee,pack:pack,total:sub+fee+pack,free:free,dist:d};}
+function coordsFromLink(u){var s=String(u||"");var m=s.match(/[?&](?:q|ll)=(-?\d+\.?\d*),(-?\d+\.?\d*)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null;}
+function deliveryLabel(){var s=S.settings,fa=num(s.freeAbove),parts=[];
+  if(fa>0)parts.push("FREE delivery on "+rupee(fa)+"+");
+  else if(num(s.fee)+num(s.perKm)===0)parts.push("Free delivery");
+  else parts.push(num(s.perKm)>0?"Delivery by distance":"Delivery "+rupee(num(s.fee)));
+  return parts.join(" ");}
+function go(v,x){S.stack.push({v:S.view,pid:S.pid,cat:S.cat});if(x)Object.assign(S,x);S.view=v;try{history.pushState({t:1},"");}catch(e){}render();window.scrollTo(0,0);}
+function back(){var p=S.stack.pop();if(p){S.view=p.v;S.pid=p.pid;S.cat=p.cat;}else S.view="shop";render();window.scrollTo(0,0);}
+function goBack(){if(S.stack.length){try{history.back();return;}catch(e){}}back();}
+function reverseArea(){var c=S.coords;if(!c||!window.fetch)return;
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat="+c.lat+"&lon="+c.lng).then(function(r){return r.json();}).then(function(j){
+    var a=(j&&j.address)||{};var n=a.suburb||a.neighbourhood||a.village||a.town||a.city_district||a.city||a.county||"";
+    if(n){S.area=n;lsSet("mm_area",n);render();}}).catch(function(){});}
+function setCoords(c){S.coords=c;lsSet("mm_coords",c);}
 
 function playSplash(name){
   var first=String(name||"").trim().split(/\s+/)[0]||"";
@@ -366,7 +546,7 @@ function loginView(){
   }
   var name=h("input",{type:"text",id:"ln",autocomplete:"name",placeholder:"Your name",value:lsGet("mm_name","")});
   var ph=h("input",{type:"tel",id:"lp",inputmode:"numeric",maxlength:"10",autocomplete:"tel-national",placeholder:"10 digit mobile number"});
-  var btn=h("button",{class:"btn block",type:"button"},["Continue"]);
+  var btn=h("button",{class:"btn block big",type:"button"},["Continue"]);
   btn.addEventListener("click",function(){
     var n=name.value.trim(),p=ph.value.replace(/\D/g,"");
     if(n.length<2){err.textContent="Enter your name.";return;}
@@ -374,51 +554,21 @@ function loginView(){
     err.textContent="";btn.disabled=true;
     lsSet("mm_name",n);lsSet("mm_profile",{name:n,phone:p});
     var cu=firebase.auth().currentUser;
-    var go=cu?Promise.resolve():firebase.auth().signInAnonymously();
-    go.then(function(){playSplash(n);applyUser(firebase.auth().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
+    var go2=cu?Promise.resolve():firebase.auth().signInAnonymously();
+    go2.then(function(){playSplash(n);applyUser(firebase.auth().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
   });
   return h("div",{class:"login"},[h("div",{class:"card"},[
     h("img",{class:"login-logo",src:"logo.png",alt:"Tusim"}),
-    h("h1",{text:"Fresh meat, at your door"}),
-    h("p",{class:"muted",text:"Enter your name and mobile number to order. Pay cash when it arrives."}),
+    h("h1",{text:"Welcome"}),
+    h("p",{class:"muted",text:"Log in with your name and phone number to start shopping."}),
     h("label",{class:"f","for":"ln"},["Name",name]),
-    h("label",{class:"f","for":"lp"},["Mobile number",ph]),
+    h("label",{class:"f","for":"lp"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]),
     err,btn,
-    h("p",{class:"muted small",text:"Cash on delivery only. No advance payment."})
+    h("p",{class:"muted small ctr",text:"Cash on delivery only. No advance payment."})
   ])]);
 }
 
-function shopView(){
-  var prods=allProducts();var cats=["All"].concat(Array.from(new Set(prods.map(function(p){return p.cat;}))));
-  var list=prods.filter(function(p){return S.cat==="All"||p.cat===S.cat;});
-  var hr=new Date().getHours();var greet=hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
-  var mine=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
-  var el=h("main",null,[
-    h("div",{class:"hero"},[
-      h("p",{text:greet+", "+S.profile.name.split(" ")[0]}),
-      h("h1",{text:S.settings.shopOpen===false?"We are closed right now":"What are we cooking today?"}),
-      h("p",{text:S.settings.shopOpen===false?"You can look at the menu. Orders open soon.":"Cut and packed fresh on the day you order."}),
-      h("div",{class:"row"},[h("span",{class:"pill",text:"Cash on delivery"}),h("span",{class:"pill",text:"Fresh cut"}),
-        h("span",{class:"pill",text:Number(S.settings.fee)>0?"Delivery "+rupee(S.settings.fee):"Free delivery"})])
-    ]),
-    S.settings.notice?h("div",{class:"ok",text:S.settings.notice}):null,
-    mine.length?h("div",{class:"card row sb"},[
-      h("div",null,[h("b",{text:"Your last order  "+mine[0].id}),h("div",{class:"small muted",text:when(mine[0].ts)+" · "+rupee(mine[0].total)+" · "+mine[0].status})]),
-      h("button",{class:"btn soft sm",onclick:function(){reorder(mine[0]);}},["Order again"])
-    ]):null,
-    h("div",{class:"sec"},[
-      h("div",{class:"chips",role:"group","aria-label":"Categories"},cats.map(function(c){return h("button",{class:"chip","aria-pressed":S.cat===c,onclick:function(){S.cat=c;render();}},[c]);})),
-      !S.productsLoaded?h("div",{class:"empty",text:"Loading the menu"}):
-      !list.length?h("div",{class:"empty"},[h("b",{text:"The menu is being set up"}),h("span",{text:"Please check back soon."}),
-         S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";render();}},["Open admin menu"]):null]):
-      h("div",{class:"grid"},list.map(productCard))
-    ])
-  ]);
-  if(!S.dbOk)el.insertBefore(h("div",{class:"note",text:"Preview mode: orders stay on this phone. Use Send on WhatsApp after ordering."}),el.firstChild);
-  return el;
-}
-function reorder(o){o.items.forEach(function(i){var p=productById(i.id);if(p)S.cart[p.id]=i.qty;});saveCart();S.view="cart";render();}
-
+/* ---------- shared pieces ---------- */
 function stepper(p){
   var q=S.cart[p.id]||0,st=p.step||1;
   return h("div",{class:"step"},[
@@ -433,48 +583,173 @@ function tileEl(p,round,size){
   else t.textContent=String(p.name||"").slice(0,2).toUpperCase();
   return t;
 }
+function heartBtn(p){
+  var on=!!S.wish[p.id];
+  return h("button",{class:"heart"+(on?" on":""),"aria-label":on?"Remove from wishlist":"Add to wishlist","aria-pressed":on,onclick:function(e){
+    e.stopPropagation();if(S.wish[p.id])delete S.wish[p.id];else S.wish[p.id]=1;lsSet("mm_wish",S.wish);render();}},[svg(ICON.heart)]);
+}
+function pageBar(title,right){
+  return h("div",{class:"pbar"},[h("button",{class:"round","aria-label":"Back",onclick:goBack},[svg(ICON.back)]),h("h2",{text:title}),h("span",{class:"sp"}),right||null]);
+}
 function productCard(p){
-  var out=p.inStock===false;
-  var q=S.cart[p.id];
-  return h("div",{class:"card prod"},[
-    tileEl(p),
-    h("div",{class:"body"},[
-      h("h3",{text:p.name}),
-      h("div",{class:"small muted",text:p.cut||p.cat}),
-      h("div",{class:"foot"},[
-        h("div",null,[h("span",{class:"price",text:rupee(p.price)}),h("span",{class:"small muted",text:" / "+(p.unit==="pc"?"pack":"kg")})]),
-        out?h("span",{class:"pill bad",text:"Sold out"}):null]),
-      h("div",{class:"foot"},[
-        h("button",{class:"btn ghost sm",onclick:function(){openDetail(p);}},["Details"]),
-        out?null:(q?stepper(p):h("button",{class:"btn sm",onclick:function(){setQty(p,p.step||1);toast(p.name+" added");}},["Add"]))])
-    ])]);
+  var out=p.inStock===false,q=S.cart[p.id];
+  return h("div",{class:"card pc",onclick:function(){go("product",{pid:p.id});}},[
+    h("div",{class:"pimg"},[tileEl(p),heartBtn(p),out?h("span",{class:"soldtag",text:"Sold out"}):null]),
+    h("div",{class:"pb"},[h("b",{class:"pn",text:p.name}),h("span",{class:"small muted",text:p.cut||p.cat}),
+      h("div",{class:"foot"},[h("span",{class:"price",text:rupee(p.price)+(p.unit==="pc"?"":" / kg")}),
+        out?null:(q?stepper(p):h("button",{class:"btn sm add",onclick:function(e){e.stopPropagation();setQty(p,p.step||1);}},["Add"]))])])]);
 }
-function openDetail(p){
-  var out=p.inStock===false;
-  var sheet=h("div",{class:"sheet",role:"dialog","aria-label":p.name,onclick:function(e){if(e.target===sheet)sheet.remove();}},[
-    h("div",{class:"panel"},[
-      tileEl(p,true),
-      h("h2",{text:p.name}),
-      h("p",{class:"muted",text:p.desc||""}),
-      h("div",{class:"facts"},[
-        fact("Price",rupee(p.price)+" per "+(p.unit==="pc"?"pack":"kg")),
-        fact("Cut",p.cut||"Standard"),
-        fact("Freshness",p.shelf||"Cook within 24 hours"),
-        fact("Category",p.cat)]),
-      out?h("div",{class:"note",text:"This item is sold out today."}):h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Quantity"}),
-        stepper2(p,sheet)]),
-      h("button",{class:"btn ghost block",onclick:function(){sheet.remove();}},["Close"])
-    ])]);
-  document.body.appendChild(sheet);
+function catList(prods){var m={},o=[];prods.forEach(function(p){if(!(p.cat in m)){m[p.cat]=0;o.push(p.cat);}m[p.cat]++;});return o.map(function(c){return {c:c,n:m[c]};});}
+function catTile(c,n){
+  var ph=allProducts().find(function(p){return p.cat===c&&typeof p.photo==="string"&&p.photo.indexOf("data:image/")===0;});
+  var i=h("div",{class:"cic"});if(ph)i.appendChild(h("img",{src:ph.photo,alt:""}));else i.textContent=CAT_EMO[c]||"🛒";
+  return h("button",{class:"ctile",onclick:function(){go("cat",{cat:c});}},[i,h("span",{text:c}),n!=null?h("small",{text:n+(n===1?" item":" items")}):null]);
 }
-function stepper2(p,sheet){
-  var st=p.step||1,q=S.cart[p.id]||0;
-  var out=h("output",{text:q?fmtQty(p,q):"0"});
-  function ch(d){q=Math.max(0,Math.round((q+d)*100)/100);if(q<st)q=0;out.textContent=q?fmtQty(p,q):"0";if(q){S.cart[p.id]=q;}else{delete S.cart[p.id];}saveCart();render();}
-  return h("div",{class:"step"},[h("button",{"aria-label":"Less",onclick:function(){ch(-st);}},["−"]),out,h("button",{"aria-label":"More",onclick:function(){ch(st);}},["+"])]);
+function cartPill(){
+  var n=cartCount();if(!n)return null;
+  var t=totals();
+  return h("button",{class:"cpill",onclick:function(){go("cart");}},[ic("cart"),h("span",{text:"View cart · "+n+(n===1?" item":" items")+" · "+rupee(t.sub)}),ic("chev")]);
+}
+function emptyBox(msg,btnText,fn){return h("div",{class:"empty"},[h("span",{text:msg}),btnText?h("button",{class:"btn",onclick:fn},[btnText]):null]);}
+function openSheet(kids){
+  var sheet=h("div",{class:"sheet",role:"dialog",onclick:function(e){if(e.target===sheet)sheet.remove();}},[h("div",{class:"panel"},kids)]);
+  document.body.appendChild(sheet);return sheet;
+}
+
+/* ---------- home ---------- */
+function banner(){
+  var s=S.settings,bg=typeof s.bannerPhoto==="string"&&s.bannerPhoto.indexOf("data:image/")===0,fa=num(s.freeAbove);
+  function slide(cls,style,kids){return h("div",{class:"bslide "+cls,style:style||null},kids);}
+  var slides=[
+    slide("banner"+(bg?" ph":""),bg?"background-image:linear-gradient(90deg,rgba(6,12,40,.8),rgba(6,12,40,.2)),url("+s.bannerPhoto+")":null,[
+      h("small",{text:"Fresh and local"}),
+      h("h2",{text:s.bannerTitle||"Fresh meat and fish, delivered to your door"}),
+      h("p",{text:s.bannerSub||"Cut and packed on the day you order."}),
+      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Shop now"])]),
+    slide("banner b2",null,[
+      h("small",{text:"Delivery"}),
+      h("h2",{text:fa>0?"Free delivery on "+rupee(fa)+" and above":"Fast delivery to your door"}),
+      h("p",{text:"Pay cash when your order arrives. Check it at the door."}),
+      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Order now"])]),
+    slide("banner b3",null,[
+      h("small",{text:"Why Tusim"}),
+      h("h2",{text:"Cleaned, cut and packed fresh"}),
+      h("p",{text:"Chicken, mutton, fish and eggs. Order today, cook today."}),
+      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["See the menu"])])];
+  var track=h("div",{class:"btrack"},slides);
+  var dots=h("div",{class:"bdots"},slides.map(function(_,k){return h("i",{class:k===0?"on":""});}));
+  function cur(){return Math.round(track.scrollLeft/Math.max(1,track.clientWidth));}
+  track.addEventListener("scroll",function(){var c=cur();Array.prototype.forEach.call(dots.children,function(d,k){d.className=k===c?"on":"";});});
+  var timer=setInterval(function(){
+    if(!track.isConnected){clearInterval(timer);return;}
+    var n=(cur()+1)%slides.length;track.scrollTo({left:n*track.clientWidth,behavior:"smooth"});},4500);
+  return h("div",{class:"bwrap"},[track,dots]);
+}
+function strip(){
+  var s=S.settings;
+  return h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),
+    h("div",null,[h("b",{text:"Fresh cut"+(s.eta?" · "+s.eta:"")}),h("div",{class:"small muted",text:deliveryLabel()+" · Cash on delivery"})])]);
+}
+function openLocSheet(){
+  var ml=h("input",{type:"url",id:"ml2",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c){setCoords(c);}}});
+  var sh=openSheet([h("h2",{text:"Where should we deliver?"}),
+    h("p",{class:"muted small",text:"Share your location so we can check delivery to you and send the rider to your door."}),
+    locBlock(ml),
+    h("button",{class:"btn ghost block",onclick:function(){sh.remove();render();}},["Done"])]);
+}
+function gateView(){
+  var ml=h("input",{type:"url",id:"mlg",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c)setCoords(c);}});
+  var r=num(S.settings.radius);
+  return h("main",{class:"gate"},[
+    h("div",{class:"rings"},[h("span",{class:"r3"}),h("span",{class:"r2"}),h("span",{class:"r1"},[ic("pin")])]),
+    h("h1",{text:"Where should we deliver?"}),
+    h("p",{class:"muted",text:"Share your location to see if we reach you. "+(S.settings.shopName||"Tusim")+" delivers"+(r>0?" within "+r+" km of the shop.":" in your area.")}),
+    locBlock(ml),
+    S.coords?h("button",{class:"btn big block",onclick:function(){render();}},["Continue"]):null,
+    h("button",{class:"linkbtn",onclick:function(){lsSet("mm_locskip",1);render();}},["Skip for now, show me the menu"])]);
+}
+function shopView(){
+  var prods=allProducts(),cats=catList(prods),s=S.settings;
+  var d=myDist();
+  var sr=h("div",{class:"grid2",hidden:true});
+  var q=h("input",{type:"text",class:"sbox",placeholder:"Search chicken, mutton, fish, eggs",autocomplete:"off","aria-label":"Search"});
+  var mine=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
+  var home=h("div",{class:"stack"},[
+    s.shopOpen===false?h("div",{class:"note",text:"We are closed right now. You can look at the menu. Orders open soon."}):null,
+    banner(),strip(),
+    s.notice?h("div",{class:"ok",text:s.notice}):null,
+    mine.length?h("div",{class:"card row sb"},[
+      h("div",null,[h("b",{text:"Your last order "+mine[0].id}),h("div",{class:"small muted",text:when(mine[0].ts)+" · "+rupee(mine[0].total)+" · "+mine[0].status})]),
+      h("button",{class:"btn soft sm",onclick:function(){reorder(mine[0]);}},["Order again"])]):null,
+    cats.length?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
+    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),
+      !S.productsLoaded?h("div",{class:"empty",text:"Loading the menu"}):
+      !prods.length?h("div",{class:"empty"},[h("b",{text:"The menu is being set up"}),h("span",{text:"Please check back soon."}),
+         S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";render();}},["Open admin menu"]):null]):
+      h("div",{class:"grid2"},prods.map(productCard))])
+  ]);
+  q.addEventListener("input",function(){
+    var t=q.value.trim().toLowerCase();sr.textContent="";
+    if(!t){sr.hidden=true;home.hidden=false;return;}
+    var m=prods.filter(function(p){return (p.name+" "+p.cat+" "+(p.cut||"")).toLowerCase().indexOf(t)>=0;});
+    home.hidden=true;sr.hidden=false;
+    if(!m.length)sr.appendChild(h("div",{class:"empty",style:"grid-column:1/-1",text:"Nothing found. Try another word."}));
+    m.forEach(function(p){sr.appendChild(productCard(p));});
+  });
+  var hd=h("div",{class:"hd"},[
+    h("div",{class:"hd-row"},[h("div",{class:"brand w"},[h("i",{text:"T"}),s.shopName||"Tusim"]),h("div",{class:"sp"}),
+      h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Wishlist",onclick:function(){go("wish");}},[svg(ICON.heart)])]),
+    h("button",{class:"locrow",onclick:openLocSheet},[h("span",{class:"lic"},[ic("pin")]),
+      h("span",{class:"lt"},[h("small",{text:S.coords?"Delivering to your current location":"Tap to set your delivery location"}),h("b",{text:S.area||(S.coords?"Your location":"Set location")})]),
+      d!=null?h("span",{class:"km",text:d.toFixed(1)+" km"}):null,ic("chev")]),
+    h("label",{class:"sb2"},[ic("search"),q])]);
+  var el=h("div",null,[hd,h("main",null,[!S.dbOk?h("div",{class:"note",text:"Preview mode: orders stay on this phone. Use Send on WhatsApp after ordering."}):null,home,sr])]);
+  return el;
+}
+function reorder(o){o.items.forEach(function(i){var p=productById(i.id);if(p)S.cart[p.id]=i.qty;});saveCart();S.stack=[];S.view="cart";render();}
+
+function catsView(){
+  var cats=catList(allProducts());
+  return h("main",null,[h("h1",{text:"All categories"}),
+    cats.length?h("div",{class:"cgrid c3"},cats.map(function(x){return catTile(x.c,x.n);})):emptyBox("The menu is being set up. Please check back soon.")]);
+}
+function catView(){
+  var list=allProducts().filter(function(p){return p.cat===S.cat;});
+  return h("div",null,[pageBar(S.cat),h("main",null,[list.length?h("div",{class:"grid2"},list.map(productCard)):emptyBox("Nothing in this category yet.","Back to home",function(){S.stack=[];S.view="shop";render();})])]);
+}
+function wishView(){
+  var list=allProducts().filter(function(p){return S.wish[p.id];});
+  return h("div",null,[pageBar("Wishlist"),h("main",null,[list.length?h("div",{class:"grid2"},list.map(productCard)):emptyBox("Tap the heart on an item to save it here.","Browse items",function(){S.stack=[];S.view="shop";render();})])]);
+}
+
+/* ---------- product page ---------- */
+function productView(){
+  var p=productById(S.pid);if(!p){S.view="shop";return shopView();}
+  var out=p.inStock===false,q=S.cart[p.id]||0,st=p.step||1;
+  var sim=allProducts().filter(function(x){return x.id!==p.id;}).sort(function(a,b){return (b.cat===p.cat)-(a.cat===p.cat);}).slice(0,8);
+  var bar=h("div",{class:"bbar"},[
+    h("div",null,[h("b",{class:"bp",text:rupee(p.price)}),h("div",{class:"small muted",text:"per "+(p.unit==="pc"?"pack":"kg")})]),
+    out?h("span",{class:"pill bad",text:"Sold out today"}):(q?stepper(p):h("button",{class:"btn big grow",onclick:function(){setQty(p,st);}},[ic("cart"),"Add to cart"]))]);
+  return h("div",{class:"pdp"},[
+    h("div",{class:"pdp-top"},[h("button",{class:"round","aria-label":"Back",onclick:goBack},[svg(ICON.back)]),heartBtn(p)]),
+    h("div",{class:"pdp-img"},[tileEl(p)]),
+    h("main",null,[
+      h("div",{class:"stack"},[
+        h("h1",{text:p.name}),
+        h("div",{class:"row"},[h("span",{class:"pill acc",text:p.cut||p.cat}),h("span",{class:"pill acc",text:"per "+(p.unit==="pc"?"pack":"kg")})]),
+        h("div",{class:"row",style:"align-items:baseline"},[h("span",{class:"price big",text:rupee(p.price)}),h("span",{class:"small muted",text:"Inclusive of all taxes"})]),
+        h("div",{class:"card"},[
+          h("h3",{text:"About this item"}),
+          h("p",{class:"muted",style:"margin:0",text:p.desc||"Fresh and cleaned, packed on the day."}),
+          h("div",{class:"facts"},[fact("Freshness",p.shelf||"Cook within 24 hours"),fact("Category",p.cat)]),
+          h("div",{class:"trust"},[h("span",{class:"tic"},[ic("check")]),h("div",null,[h("b",{text:"Check at the door"}),h("div",{class:"small muted",text:"Check your items before paying. Refuse a damaged or wrong item and you pay nothing for it."})])]),
+          h("div",{class:"trust"},[h("span",{class:"tic"},[ic("help")]),h("div",null,[h("b",{text:"Problem later?"}),h("div",{class:"small muted",text:"Call or message the shop on WhatsApp from Account, Help and support, within 24 hours."})])])]),
+        sim.length?h("div",{class:"sec"},[h("h2",{text:"Similar products"}),h("div",{class:"hscroll"},sim.map(productCard))]):null])]),
+    bar]);
 }
 function fact(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b})]);}
 
+/* ---------- location ---------- */
 function isMapsLink(u){
   try{var x=new URL(u);if(x.protocol!=="https:")return false;
     var h=x.hostname.toLowerCase();
@@ -482,9 +757,9 @@ function isMapsLink(u){
     if((h==="www.google.com"||h==="google.com"||/^www\.google\.[a-z.]+$/.test(h))&&x.pathname.indexOf("/maps")===0)return true;
     return false;}catch(e){return false;}
 }
-function locBlock(ml,addr){
-  var st=h("div",{class:S.locLink?"ok":"small muted",text:S.locLink?"Location saved. Tap Check my pin to see it on the map.":"Tap the button so the shop gets your exact pin on Google Maps."});
-  var btn=h("button",{class:"btn block",type:"button"},[S.locLink?"Update my location":"Use my current location"]);
+function locBlock(ml){
+  var st=h("div",{class:S.locLink?"ok":"small muted",text:S.locLink?(S.locMsg||"Location saved. Tap Check my pin to see it on the map."):"Tap the button so the shop gets your exact pin on Google Maps."});
+  var btn=h("button",{class:"btn block",type:"button"},[ic("pin"),S.locLink?"Update my location":"Use my current location"]);
   var chk=h("a",{class:"btn ghost sm",target:"_blank",rel:"noopener",href:S.locLink||"#",hidden:!S.locLink},["Check my pin on Google Maps"]);
   var help=h("div",{class:"note",hidden:true});
   var det=h("details",null,[h("summary",{text:"Location button not working? Send the pin from Google Maps"}),
@@ -495,17 +770,19 @@ function locBlock(ml,addr){
         h("li",{text:"Tap Share, then Copy link."}),
         h("li",{text:"Come back to this page and tap Paste link."})]),
       h("a",{class:"btn ghost sm",target:"_blank",rel:"noopener",href:"https://www.google.com/maps"},["Open Google Maps"]),
-      h("label",{class:"f","for":"ml"},["Google Maps link",ml]),
+      h("label",{class:"f","for":ml.id},["Google Maps link",ml]),
       h("button",{class:"btn soft sm",type:"button",onclick:function(){
         var ok=function(t){var m=String(t||"").match(/https:\/\/[^\s]+/);var u=m?m[0]:"";
           if(!isMapsLink(u)){toast("That is not a Google Maps link. Copy it again.");return;}
-          S.locLink=u;lsSet("mm_loc",u);ml.value=u;st.className="ok";st.textContent="Location link added.";chk.href=u;chk.hidden=false;};
+          S.locLink=u;lsSet("mm_loc",u);ml.value=u;var c=coordsFromLink(u);if(c){setCoords(c);reverseArea();}
+          st.className="ok";st.textContent="Location link added.";chk.href=u;chk.hidden=false;S.locMsg="Location link added.";};
         if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(ok).catch(function(){toast("Press and hold in the box above and tap Paste.");});}
         else toast("Press and hold in the box above and tap Paste.");}},["Paste link"])])]);
   function showHelp(msg,steps){help.hidden=false;help.textContent="";help.appendChild(h("b",{text:msg}));
     if(steps)help.appendChild(h("div",{class:"small",text:steps}));det.open=true;}
+  function reset(){btn.disabled=false;btn.textContent="";btn.appendChild(ic("pin"));btn.appendChild(document.createTextNode(S.locLink?"Update my location":"Use my current location"));}
   function fail(code){
-    btn.disabled=false;btn.textContent=S.locLink?"Update my location":"Use my current location";st.className="small muted";st.textContent="";
+    reset();st.className="small muted";st.textContent="";
     if(code===1)showHelp("Location is blocked for this site.","Tap the icon at the left of the web address, choose Permissions, set Location to Allow, then reload and try again. Also check that Location (GPS) is ON in your phone settings. Or use the Google Maps option below.");
     else if(code===2)showHelp("Your phone could not find your position.","Turn ON Location (GPS) in your phone quick settings, go near a window or outside, and try again. Or use the Google Maps option below.");
     else if(code===3)showHelp("Finding your location took too long.","Turn ON Location (GPS) and try again outside or near a window. Or use the Google Maps option below.");
@@ -513,11 +790,12 @@ function locBlock(ml,addr){
   function good(pos){
     var la=pos.coords.latitude.toFixed(6),lo=pos.coords.longitude.toFixed(6);
     S.locLink="https://www.google.com/maps?q="+la+","+lo;lsSet("mm_loc",S.locLink);ml.value=S.locLink;
-    chk.href=S.locLink;chk.hidden=false;help.hidden=true;
-    btn.disabled=false;btn.textContent="Update my location";
+    setCoords({lat:+la,lng:+lo});reverseArea();
+    chk.href=S.locLink;chk.hidden=false;help.hidden=true;reset();
     var acc=Math.round(pos.coords.accuracy);
-    st.className=acc>150?"note":"ok";
-    st.textContent=acc>150?"Location saved but not very exact (about "+acc+" m). Tap Check my pin. If it is wrong, go near a window and tap Update my location.":"Location saved, accurate to about "+acc+" m. Tap Check my pin to confirm.";}
+    S.locMsg=acc>150?"Location saved but not very exact (about "+acc+" m). Tap Check my pin. If it is wrong, go near a window and tap Update my location.":"Location saved, accurate to about "+acc+" m. Tap Check my pin to confirm.";
+    st.className=acc>150?"note":"ok";st.textContent=S.locMsg;
+    if(S.view==="checkout"||S.view==="shop")render();}
   btn.addEventListener("click",function(){
     if(!navigator.geolocation){fail(0);return;}
     btn.disabled=true;btn.textContent="Finding your location...";help.hidden=true;st.className="small muted";st.textContent="Please wait up to 20 seconds.";
@@ -525,61 +803,115 @@ function locBlock(ml,addr){
     function finish(){if(done)return;done=true;if(watchId!=null)navigator.geolocation.clearWatch(watchId);clearTimeout(timer);
       if(best)good(best);else{
         navigator.geolocation.getCurrentPosition(good,function(e){fail(e&&e.code);},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});}}
-    var errCode=0;
     watchId=navigator.geolocation.watchPosition(function(pos){
       if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;
       if(pos.coords.accuracy<=40)finish();
-    },function(e){errCode=e&&e.code;if(e&&e.code===1){done=true;if(watchId!=null)navigator.geolocation.clearWatch(watchId);clearTimeout(timer);fail(1);}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    },function(e){if(e&&e.code===1){done=true;if(watchId!=null)navigator.geolocation.clearWatch(watchId);clearTimeout(timer);fail(1);}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
     timer=setTimeout(finish,12000);
   });
   return h("div",{class:"stack"},[btn,st,help,chk,det]);
 }
+
+/* ---------- cart ---------- */
+function billRows(t,total){
+  return [
+    h("div",{class:"line"},[h("span",{class:"muted",text:"Items total"}),h("span",{text:rupee(t.sub)})]),
+    h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery charge"+(t.dist!=null?" ("+t.dist.toFixed(1)+" km)":"")}),h("span",{text:t.fee?rupee(t.fee):"Free"})]),
+    t.pack?h("div",{class:"line"},[h("span",{class:"muted",text:"Packaging charge"}),h("span",{text:rupee(t.pack)})]):null,
+    h("div",{class:"line"},[h("b",{text:total||"To pay"}),h("span",{class:"tot",text:rupee(t.total)})])];
+}
 function cartView(){
   var lines=cartLines();
-  if(!lines.length)return h("main",null,[h("h2",{text:"Your cart"}),h("div",{class:"empty"},[h("span",{text:"Nothing here yet."}),h("button",{class:"btn",onclick:function(){S.view="shop";render();}},["Browse the menu"])])]);
-  var fee=Number(S.settings.fee)||0,sub=subtotal();
-  var addr=h("textarea",{id:"ad",placeholder:"House or flat no, floor, street, PIN",text:S.form.a,oninput:function(e){S.form.a=e.target.value;lsSet("mm_addr",S.form.a);}});
-  var lm=h("input",{type:"text",id:"lm",placeholder:"Landmark (optional)",value:S.form.l,oninput:function(e){S.form.l=e.target.value;}});
-  var ml=h("input",{type:"url",id:"ml",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);}});
-  var nt=h("input",{type:"text",id:"nt",placeholder:"Any note for the butcher (optional)",value:S.form.n,oninput:function(e){S.form.n=e.target.value;}});
-  var err=h("div",{class:"err",role:"alert"});
-  return h("main",null,[
-    h("h2",{text:"Your cart"}),
-    h("div",{class:"card"},lines.map(function(l){return h("div",{class:"line"},[
-      h("div",null,[h("b",{text:l.p.name}),h("div",{class:"small muted",text:rupee(l.p.price)+" / "+(l.p.unit==="pc"?"pack":"kg")})]),
-      h("div",{class:"stack",style:"justify-items:end"},[stepper(l.p),h("b",{text:rupee(l.p.price*l.q)})])]);}).concat([
-      h("div",{class:"line"},[h("span",{class:"muted",text:"Items"}),h("span",{text:rupee(sub)})]),
-      h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery"}),h("span",{text:fee?rupee(fee):"Free"})]),
-      h("div",{class:"line"},[h("b",{text:"Total to pay"}),h("span",{class:"tot",text:rupee(sub+fee)})])])),
-    h("div",{class:"card"},[
-      h("h3",{text:"Delivery location"}),
-      locBlock(ml,addr),
-      h("label",{class:"f","for":"ad"},["House or flat number, floor, street",addr]),
-      h("label",{class:"f","for":"lm"},["Landmark",lm]),
-      h("label",{class:"f","for":"nt"},["Note",nt])]),
-    h("div",{class:"cod"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small",text:"Pay when your order arrives. No online payment."})])]),
-    err,
-    h("button",{class:"btn block",disabled:S.settings.shopOpen===false,onclick:function(){
-      var a=addr.value.trim();
-      var m=ml.value.trim();
-      if(!m){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
-      if(!isMapsLink(m)){err.textContent="Use the current location button, or paste a Google Maps link.";return;}
-      if(a.length<5){err.textContent="Enter your house or flat number and street.";return;}
-      if(sub<(Number(S.settings.minOrder)||0)){err.textContent="Minimum order is "+rupee(S.settings.minOrder)+".";return;}
-      lsSet("mm_addr",a);
-      placeOrder({address:a,landmark:lm.value.trim(),mapLink:m,note:nt.value.trim()});
-    }},[S.settings.shopOpen===false?"Shop is closed":"Place order · Cash on delivery"])
-  ]);
+  if(!lines.length)return h("div",null,[pageBar("Cart"),h("main",null,[emptyBox("Your cart is empty.","Browse the menu",function(){S.stack=[];S.view="shop";render();})])]);
+  var t=totals(),fa=num(S.settings.freeAbove);
+  var prog=null;
+  if(fa>0){var left=Math.max(0,fa-t.sub);prog=h("div",{class:"strip col"},[
+    h("div",{class:"row"},[h("span",{class:"sic"},[ic("truck")]),
+      h("div",null,[left>0?h("span",null,["Add ",h("b",{text:rupee(left)})," more for FREE delivery"]):h("b",{text:"You get FREE delivery"})])]),
+    h("div",{class:"meter"},[h("i",{style:"width:"+Math.min(100,Math.round(t.sub/fa*100))+"%"})])]);}
+  var nt=h("textarea",{id:"nt",placeholder:"e.g. Call before coming, cut into small pieces",oninput:function(e){S.form.n=e.target.value;},text:S.form.n});
+  return h("div",null,[pageBar("Cart"),h("main",null,[
+    prog,
+    h("div",{class:"card"},lines.map(function(l){
+      var p=l.p,open=S.inoteOpen[p.id]||S.inotes[p.id];
+      var inp=open?h("input",{type:"text",placeholder:"Note for this item",value:S.inotes[p.id]||"",oninput:function(e){S.inotes[p.id]=e.target.value;lsSet("mm_inotes",S.inotes);}}):null;
+      return h("div",{class:"cline"},[
+        h("div",{class:"row",style:"flex-wrap:nowrap;align-items:flex-start"},[tileEl(p,false,64),
+          h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:rupee(p.price)+" / "+(p.unit==="pc"?"pack":"kg")}),h("b",{text:rupee(p.price*l.q)})]),
+          h("div",{class:"stack",style:"justify-items:end"},[stepper(p),
+            h("button",{class:"icon-btn","aria-label":"Remove "+p.name,onclick:function(){delete S.cart[p.id];saveCart();render();}},[ic("trash")])])]),
+        inp||h("button",{class:"chip",onclick:function(){S.inoteOpen[p.id]=true;render();}},["Add note"])]);
+    })),
+    h("div",{class:"card"},[h("h3",{text:"Note for the whole order"}),nt]),
+    h("div",{class:"card"},[h("h3",{text:"Bill details"})].concat(billRows(t))),
+    h("p",{class:"small muted ctr",text:"Delivery charge is final after you share your location at checkout."})]),
+    h("div",{class:"bbar"},[h("div",null,[h("b",{class:"bp",text:rupee(t.total)}),h("div",{class:"small muted",text:cartCount()+(cartCount()===1?" item":" items")})]),
+      h("button",{class:"btn big grow",onclick:function(){go("checkout");}},["Checkout"])])]);
 }
 
+/* ---------- checkout ---------- */
+function distBox(){
+  var sl=shopLoc();
+  if(!S.coords)return h("div",{class:"dbox"},[ic("pin"),h("span",{class:"small",text:"Tap Use my current location so we can check delivery to your place."})]);
+  if(!sl)return null;
+  var d=myDist(),ok=inArea();
+  return h("div",{class:"dbox "+(ok?"okb":"badb")},[ic("truck"),h("div",{style:"flex:1"},[h("b",{text:"About "+d.toFixed(1)+" km from our shop"}),h("div",{class:"small",text:"Straight line distance to your pin"})]),h("b",{text:ok?"Delivering ✓":"Outside area"})]);
+}
+function checkoutView(){
+  var lines=cartLines();
+  if(!lines.length){S.view="shop";return shopView();}
+  var t=totals(),other=S.form.who==="other";
+  var addr=h("textarea",{id:"ad",placeholder:"House or flat no, street, landmark, PIN",oninput:function(e){S.form.a=e.target.value;lsSet("mm_addr",S.form.a);},text:S.form.a});
+  var ml=h("input",{type:"url",id:"ml",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c)setCoords(c);}});
+  var rn=h("input",{type:"text",id:"rn",placeholder:"Receiver name",value:S.form.rn,oninput:function(e){S.form.rn=e.target.value;}});
+  var rp=h("input",{type:"tel",id:"rp",inputmode:"numeric",maxlength:"10",placeholder:"Receiver 10 digit mobile",value:S.form.rp,oninput:function(e){S.form.rp=e.target.value.replace(/\D/g,"");}});
+  var err=h("div",{class:"err",role:"alert"});
+  function who(v){return h("button",{class:"seg2","aria-pressed":S.form.who===v,onclick:function(){S.form.who=v;render();}},[v==="me"?"For me":"For someone else"]);}
+  var btn=h("button",{class:"btn big grow",disabled:S.settings.shopOpen===false,onclick:function(){
+    var a=addr.value.trim(),m=ml.value.trim();
+    if(other){if(rn.value.trim().length<2){err.textContent="Enter the receiver name.";return;}if(!/^[6-9]\d{9}$/.test(rp.value)){err.textContent="Enter a valid 10 digit receiver mobile number.";return;}}
+    if(!m&&!S.coords){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
+    if(m&&!isMapsLink(m)){err.textContent="Use the current location button, or paste a Google Maps link.";return;}
+    if(!inArea()){err.textContent="Sorry, we deliver only within "+num(S.settings.radius)+" km of the shop.";return;}
+    if(a.length<5){err.textContent="Enter your house or flat number, street and landmark.";return;}
+    if(t.sub<num(S.settings.minOrder)){err.textContent="Minimum order is "+rupee(S.settings.minOrder)+".";return;}
+    lsSet("mm_addr",a);
+    placeOrder({address:a,mapLink:m||(S.coords?"https://www.google.com/maps?q="+S.coords.lat+","+S.coords.lng:""),note:S.form.n.trim(),
+      who:other?"other":"me",rname:rn.value.trim(),rphone:rp.value});
+  }},[S.settings.shopOpen===false?"Shop is closed":"Place order"]);
+  return h("div",null,[pageBar("Checkout"),h("main",null,[
+    h("div",{class:"segs"},[who("me"),who("other")]),
+    h("div",{class:"card"},[h("h3",{text:other?"Receiver details":"Contact"}),
+      other?h("div",{class:"stack"},[h("label",{class:"f","for":"rn"},["Receiver name",rn]),h("label",{class:"f","for":"rp"},["Receiver mobile",rp])]):
+      h("div",{class:"stack"},[h("div",{class:"fact"},[h("b",{text:"Your name"}),h("span",{text:S.profile.name})]),h("div",{class:"fact"},[h("b",{text:"Your mobile"}),h("span",{text:"+91 "+S.profile.phone})])])]),
+    h("div",{class:"card"},[h("h3",{text:"Delivery location"}),locBlock(ml),distBox(),
+      h("label",{class:"f","for":"ad"},[h("span",null,["House no., street, landmark ",h("span",{class:"req",text:"Required"})]),addr]),
+      h("div",{class:"small muted",text:"Our rider needs this to find your door."})]),
+    h("div",{class:"card"},[h("h3",{text:"Delivery"}),
+      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:"Fresh cut to order"+(S.settings.eta?" · "+S.settings.eta:"")}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
+    h("div",{class:"card"},[h("h3",{text:"Payment"}),
+      h("div",{class:"pay off"},[h("div",null,[h("b",{text:"Pay now by UPI"}),h("div",{class:"small",text:"Not available. Please pay cash on delivery."})]),h("span",{class:"radio"})]),
+      h("div",{class:"pay on"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small muted",text:"Pay cash to the rider when your order arrives."})]),h("span",{class:"radio sel"})]),
+      h("div",{class:"note",text:"Please order only if you will take it. Repeated cancelled or refused cash on delivery orders may be blocked by the shop."})]),
+    h("div",{class:"card"},[h("h3",{text:"Bill details"})].concat(billRows(t,"Total amount"))),err]),
+    h("div",{class:"bbar"},[h("div",null,[h("b",{class:"bp",text:rupee(t.total)}),h("div",{class:"small muted",text:"Cash on delivery"})]),btn])]);
+}
+
+function trackerEl(o){
+  if(o.status==="Cancelled")return h("div",{class:"note",text:o.cancelledBy==="customer"?"You cancelled this order.":"This order was cancelled."});
+  var i=FLOW.indexOf(o.status);
+  return h("ol",{class:"trk"},FLOW.map(function(s,k){return h("li",{class:k<i?"done":k===i?"now":"",text:s==="New"?"Placed":s==="Out for delivery"?"On the way":s});}));
+}
 function doneView(){
   var o=S.last.o,n=waNumber(S.settings.wa);
   return h("main",null,[
     h("div",{class:"hero"},[h("h1",{text:"Order placed"}),h("p",{text:"Order "+o.id+" · pay "+rupee(o.total)+" in cash on delivery."})]),
-    S.last.saved?h("div",{class:"ok",text:"The shop has your order and will confirm it shortly. Track it in Orders."}):
+    h("div",{class:"card"},[trackerEl(o)]),
+    S.last.saved?h("div",{class:"ok",text:"The shop has your order. We will call you once before packing it."}):
       h("div",{class:"note",text:"Your order is saved on this phone. Send it on WhatsApp so the shop receives it."}),
     n?h("a",{class:"btn block",target:"_blank",rel:"noopener",href:waLink(o,n),style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Send order on WhatsApp"]):null,
-    h("button",{class:"btn ghost block",onclick:function(){S.view="orders";render();}},["See my orders"])
+    h("button",{class:"btn ghost block",onclick:function(){S.stack=[];S.view="orders";render();}},["See my orders"]),
+    h("button",{class:"btn ghost block",onclick:function(){S.stack=[];S.view="shop";render();}},["Back to home"])
   ]);
 }
 
@@ -589,11 +921,14 @@ function orderCard(o,admin){
   var kids=[
     h("div",{class:"row sb"},[h("b",{text:o.id}),statusPill(o.status)]),
     h("div",{class:"small muted",text:when(o.ts)+" · Cash on delivery"}),
-    h("div",{class:"items",text:o.items.map(function(i){return i.name+" × "+fmtQty(i,i.qty);}).join(", ")}),
+    h("div",{class:"items",text:o.items.map(function(i){return i.name+" × "+fmtQty(i,i.qty)+(i.note?" ("+i.note+")":"");}).join(", ")}),
+    (o.fee||o.pack)?h("div",{class:"small muted",text:"Items "+rupee(o.subtotal)+" · Delivery "+(o.fee?rupee(o.fee):"Free")+(o.pack?" · Packaging "+rupee(o.pack):"")}):null,
     h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Total"}),h("span",{class:"tot",text:rupee(o.total)})])];
+  if(!admin)kids.push(trackerEl(o));
   if(admin){
-    kids.push(h("div",{class:"fact"},[h("b",{text:"Customer"}),h("span",{text:o.name+" · "+o.phone})]));
-    kids.push(h("div",{class:"fact"},[h("b",{text:"Address"}),h("span",{text:o.address+(o.landmark?" ("+o.landmark+")":"")})]));
+    kids.push(h("div",{class:"fact"},[h("b",{text:o.who==="other"?"Deliver to":"Customer"}),h("span",{text:o.name+" · "+o.phone})]));
+    if(o.who==="other"&&o.orderedBy)kids.push(h("div",{class:"fact"},[h("b",{text:"Ordered by"}),h("span",{text:o.orderedBy})]));
+    kids.push(h("div",{class:"fact"},[h("b",{text:"Address"+(o.dist!=null?" · "+Number(o.dist).toFixed(1)+" km":"")}),h("span",{text:o.address+(o.landmark?" ("+o.landmark+")":"")})]));
     if(o.note)kids.push(h("div",{class:"fact"},[h("b",{text:"Note"}),h("span",{text:o.note})]));
     kids.push(h("div",{class:"row"},[
       h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:mapUrl||mapsSearch(o.address)},[mapUrl?"Open customer pin":"Search address on map"]),
@@ -606,18 +941,70 @@ function orderCard(o,admin){
 }
 function ordersView(){
   var list=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
-  return h("main",null,[h("h2",{text:"My orders"}),
-    list.length?h("div",{class:"stack"},list.map(function(o){return h("div",{class:"stack"},[orderCard(o,false),
-      h("button",{class:"btn soft sm",onclick:function(){reorder(o);}},["Order again"])]);})):
-    h("div",{class:"empty"},[h("span",{text:"You have not placed an order yet."}),h("button",{class:"btn",onclick:function(){S.view="shop";render();}},["Browse the menu"])])]);
+  return h("main",null,[h("h1",{text:"My orders"}),h("p",{class:"muted",style:"margin:-8px 0 0",text:"Track and manage your orders here."}),
+    list.length?h("div",{class:"stack"},list.map(function(o){
+      var kids=[orderCard(o,false)];
+      var row=[];
+      if(o.status==="New"){var cb=h("button",{class:"btn ghost sm",onclick:function(){if(cb.getAttribute("data-s")!=="1"){cb.setAttribute("data-s","1");cb.textContent="Tap again to cancel";return;}cancelOrder(o);}},["Cancel order"]);row.push(cb);}
+      row.push(h("button",{class:"btn soft sm",onclick:function(){reorder(o);}},["Order again"]));
+      kids.push(h("div",{class:"row"},row));
+      return h("div",{class:"stack"},kids);})):
+    h("div",{class:"empty"},[h("b",{text:"No orders yet"}),h("span",{text:"Your first order is a few taps away."}),h("button",{class:"btn",onclick:function(){S.view="shop";render();}},["Start shopping"])])]);
+}
+async function cancelOrder(o){
+  try{
+    if(S.db&&S.uid){var ob={};ob[o.id]={status:"Cancelled",cancelledBy:"customer"};await S.db.doc("orders/"+S.uid).update({orders:ob});}
+    else{S.myOrders[o.id].status="Cancelled";S.myOrders[o.id].cancelledBy="customer";lsSet("mm_orders",S.myOrders);render();}
+    toast("Order cancelled");
+  }catch(e){toast("Could not cancel. Call the shop.");}
+}
+function openHelp(){
+  var n=waNumber(S.settings.wa),sh=openSheet([h("h2",{text:"Help and support"}),
+    h("p",{class:"muted",text:"Problem with an order? Damaged, wrong or missing item? Contact the shop within 24 hours."}),
+    n?h("a",{class:"btn block",href:"tel:+"+n,style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Call the shop"]):h("div",{class:"note",text:"The shop has not added a phone number yet."}),
+    n?h("a",{class:"btn soft block",target:"_blank",rel:"noopener",href:"https://wa.me/"+n,style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Message on WhatsApp"]):null,
+    h("button",{class:"btn ghost block",onclick:function(){sh.remove();}},["Close"])]);
+}
+function openEditName(){
+  var nm=h("input",{type:"text",id:"enm",value:S.profile.name});
+  var sh=openSheet([h("h2",{text:"Edit your name"}),h("label",{class:"f","for":"enm"},["Name",nm]),
+    h("button",{class:"btn block",onclick:function(){var v=nm.value.trim();if(v.length<2){toast("Enter your name.");return;}S.profile.name=v;lsSet("mm_profile",S.profile);lsSet("mm_name",v);sh.remove();render();}},["Save"]),
+    h("button",{class:"btn ghost block",onclick:function(){sh.remove();}},["Cancel"])]);
+}
+function openAddress(){
+  var a=h("textarea",{id:"eaa",placeholder:"House or flat no, street, landmark, PIN",text:S.form.a});
+  var sh=openSheet([h("h2",{text:"Delivery address"}),h("p",{class:"muted small",text:S.area?"Location: "+S.area:"Set your location from the home screen."}),
+    h("label",{class:"f","for":"eaa"},["Saved address",a]),
+    h("button",{class:"btn block",onclick:function(){S.form.a=a.value.trim();lsSet("mm_addr",S.form.a);sh.remove();toast("Address saved");render();}},["Save"]),
+    h("button",{class:"btn ghost block",onclick:function(){sh.remove();}},["Cancel"])]);
+}
+async function deleteAccount(){
+  try{
+    if(S.db&&S.uid){try{await S.db.doc("orders/"+S.uid).delete();}catch(e){}}
+    var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
+    if(cu){try{await cu.delete();}catch(e){try{await firebase.auth().signOut();}catch(e2){}}}
+  }catch(e){}
+  ["mm_profile","mm_name","mm_cart","mm_orders","mm_addr","mm_loc","mm_coords","mm_area","mm_wish","mm_inotes","mm_locskip"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  S.profile=null;S.cart={};S.myOrders={};S.wish={};S.inotes={};S.coords=null;S.area="";S.locLink="";S.form={a:"",n:"",who:"me",rn:"",rp:""};S.stack=[];S.view="shop";render();
 }
 function meView(){
-  return h("main",null,[h("h2",{text:"Account"}),
-    h("div",{class:"card"},[h("div",{class:"line"},[h("span",{class:"muted",text:"Name"}),h("b",{text:S.profile.name})]),
-      h("div",{class:"line"},[h("span",{class:"muted",text:"Mobile"}),h("b",{text:"+91 "+S.profile.phone})]),
-      S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
-      h("button",{class:"btn ghost block",onclick:function(){S.profile=null;lsSet("mm_profile",null);render();}},["Log out"])]),
-    h("p",{class:"muted small",text:"Cash on delivery on every order."})]);
+  var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
+  var nOrders=Object.keys(S.myOrders).length,nWish=Object.keys(S.wish).length;
+  function row(icon,title,sub,fn,danger){return h("button",{class:"mrow"+(danger?" danger":""),onclick:fn},[h("span",{class:"mic"},[ic(icon)]),h("span",{class:"mt"},[h("b",{text:title}),sub?h("small",{text:sub}):null]),ic("chev")]);}
+  var del=h("button",{class:"linkbtn",onclick:function(){if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Tap again to delete everything";return;}deleteAccount();}},["Delete my account"]);
+  return h("main",null,[h("h1",{text:"Account"}),
+    h("div",{class:"card prof"},[h("div",{class:"av",text:first}),h("div",{style:"flex:1;min-width:0"},[h("b",{class:"pname",text:S.profile.name}),h("div",{class:"small muted",text:"+91 "+S.profile.phone})]),
+      h("button",{class:"icon-btn","aria-label":"Edit name",onclick:openEditName},[ic("edit")])]),
+    h("div",{class:"two"},[
+      h("button",{class:"card sq",onclick:function(){S.stack=[];S.view="orders";render();}},[ic("orders"),h("b",{text:"Orders"}),h("small",{text:nOrders?nOrders+" placed":"Track"})]),
+      h("button",{class:"card sq",onclick:function(){go("wish");}},[ic("heart"),h("b",{text:"Wishlist"}),h("small",{text:nWish?nWish+" saved":"None yet"})])]),
+    h("div",{class:"mlist"},[
+      row("pin","Delivery address",S.area||(S.form.a?S.form.a.slice(0,36):"Not set yet"),openAddress),
+      row("help","Help and support","Call or WhatsApp the shop",openHelp)]),
+    S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
+    h("div",{class:"mlist"},[row("out","Log out","",function(){S.profile=null;lsSet("mm_profile",null);S.stack=[];S.view="shop";render();},true)]),
+    h("div",{class:"ctr"},[del]),
+    h("p",{class:"muted small ctr",text:"Cash on delivery on every order."})]);
 }
 
 /* ---------- admin ---------- */
@@ -732,28 +1119,61 @@ async function loadStarter(){
 }
 function adminSettings(){
   var s0=S.settings;
+  function numIn(id,v,ph){return h("input",{type:"number",id:id,min:"0",step:"any",inputmode:"decimal",value:String(num(v)),placeholder:ph||""});}
   var name=h("input",{type:"text",id:"sn",value:s0.shopName||"Tusim"});
   var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
-  var fee=h("input",{type:"number",id:"sf",min:"0",value:String(Number(s0.fee)||0)});
-  var mo=h("input",{type:"number",id:"sm",min:"0",value:String(Number(s0.minOrder)||0)});
-  var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp number",value:s0.wa||""});
+  var fee=numIn("sf",s0.fee),perKm=numIn("spk",s0.perKm),fa=numIn("sfa",s0.freeAbove),pk=numIn("sp",s0.packaging),mo=numIn("sm",s0.minOrder),rad=numIn("sr",s0.radius);
+  var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:s0.eta||""});
+  var lat=h("input",{type:"text",id:"sla",inputmode:"decimal",value:s0.lat===""||s0.lat==null?"":String(s0.lat)});
+  var lng=h("input",{type:"text",id:"slo",inputmode:"decimal",value:s0.lng===""||s0.lng==null?"":String(s0.lng)});
+  var locSt=h("div",{class:"small muted",text:shopLoc()?"Shop location is set.":"Not set. Customers will not be checked for distance."});
+  var locBtn=h("button",{class:"btn soft sm",type:"button",onclick:function(){
+    if(!navigator.geolocation){toast("This browser cannot share location.");return;}
+    locBtn.disabled=true;locSt.textContent="Finding your location. Stand in the shop and wait...";
+    navigator.geolocation.getCurrentPosition(function(pos){locBtn.disabled=false;lat.value=pos.coords.latitude.toFixed(6);lng.value=pos.coords.longitude.toFixed(6);locSt.textContent="Got it (about "+Math.round(pos.coords.accuracy)+" m). Tap Save settings.";},
+      function(){locBtn.disabled=false;locSt.textContent="Could not get location. Allow location for this site and try again.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}},["Use my current location as the shop location"]);
+  var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp and call number",value:s0.wa||""});
   var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, mutton fresh from 8 AM",text:s0.notice||""});
-  return h("div",{class:"card"},[h("h3",{text:"Shop settings"}),
-    h("label",{class:"f","for":"sn"},["Shop name",name]),
-    h("label",{class:"f","for":"so"},["Shop status",open]),
-    h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
-    h("label",{class:"f","for":"sm"},["Minimum order in rupees (0 for none)",mo]),
-    h("label",{class:"f","for":"sw"},["Your WhatsApp number for orders",wa]),
-    h("label",{class:"f","for":"sx"},["Offer or notice shown to customers",nt]),
-    h("p",{class:"small muted",text:"After ordering, customers can send the order to your WhatsApp number. This reaches you even when live orders are not available to them."}),
-    h("button",{class:"btn",onclick:async function(){
-      try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:Number(fee.value)||0,minOrder:Number(mo.value)||0,wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",notice:nt.value.trim()});toast("Settings saved");}
-      catch(e){toast("Could not save.");}}},["Save settings"])]);
+  var bt=h("input",{type:"text",id:"sbt",placeholder:"Fresh meat and fish, delivered to your door",value:s0.bannerTitle||""});
+  var bs=h("input",{type:"text",id:"sbs",placeholder:"Cut and packed on the day you order.",value:s0.bannerSub||""});
+  var bphoto=s0.bannerPhoto||"";var bprev=h("div",{class:"small muted",text:bphoto?"Banner photo is set.":"No banner photo. A blue banner is shown."});
+  var bf=h("input",{type:"file",id:"sbf",accept:"image/*"});
+  bf.addEventListener("change",async function(){var f=bf.files&&bf.files[0];if(!f)return;try{bphoto=await compressPhoto(f);bprev.textContent="Banner photo ready. Tap Save settings.";}catch(e){toast("Could not read that photo.");}});
+  return h("div",{class:"stack"},[
+    h("div",{class:"card"},[h("h3",{text:"Shop"}),
+      h("label",{class:"f","for":"sn"},["Shop name",name]),
+      h("label",{class:"f","for":"so"},["Shop status",open]),
+      h("label",{class:"f","for":"sw"},["Shop phone and WhatsApp number",wa]),
+      h("label",{class:"f","for":"se"},["Delivery time shown to customers",eta]),
+      h("label",{class:"f","for":"sx"},["Offer or notice shown to customers",nt])]),
+    h("div",{class:"card"},[h("h3",{text:"Delivery and charges"}),
+      h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
+      h("label",{class:"f","for":"spk"},["Extra charge per km in rupees (0 for none)",perKm]),
+      h("label",{class:"f","for":"sfa"},["Free delivery above this order amount (0 to turn off)",fa]),
+      h("label",{class:"f","for":"sp"},["Packaging charge in rupees (0 for none)",pk]),
+      h("label",{class:"f","for":"sm"},["Minimum order in rupees (0 for none)",mo]),
+      h("label",{class:"f","for":"sr"},["Delivery area in km from the shop (0 for no limit)",rad]),
+      h("b",{text:"Shop location"}),locSt,locBtn,
+      h("div",{class:"row"},[h("label",{class:"f",style:"flex:1","for":"sla"},["Latitude",lat]),h("label",{class:"f",style:"flex:1","for":"slo"},["Longitude",lng])])]),
+    h("div",{class:"card"},[h("h3",{text:"Home banner"}),
+      h("label",{class:"f","for":"sbt"},["Banner heading",bt]),h("label",{class:"f","for":"sbs"},["Banner line",bs]),
+      h("label",{class:"f","for":"sbf"},["Banner photo (optional)",bf]),bprev,
+      bphoto?h("button",{class:"btn ghost sm",onclick:function(){bphoto="";bprev.textContent="Photo removed. Tap Save settings.";}},["Remove photo"]):null]),
+    h("button",{class:"btn big",onclick:async function(){
+      var la=lat.value.trim(),lo=lng.value.trim();
+      if((la||lo)&&!(isFinite(Number(la))&&isFinite(Number(lo))&&la!==""&&lo!=="")){toast("Enter a valid latitude and longitude, or leave both empty.");return;}
+      try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:num(fee.value),perKm:num(perKm.value),freeAbove:num(fa.value),packaging:num(pk.value),minOrder:num(mo.value),radius:num(rad.value),
+        lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),eta:eta.value.trim(),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",notice:nt.value.trim(),
+        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto});toast("Settings saved");}
+      catch(e){toast("Could not save. Try a smaller banner photo.");}}},["Save settings"])]);
 }
 
 /* ---------- shell ---------- */
+window.addEventListener("popstate",function(){back();});
+var CUSTOMER_TABS={shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
 function render(){
   var root=document.getElementById("app");root.textContent="";
+  document.body.classList.toggle("lg",!!S.ready&&!S.setup&&!S.profile&&window.MM_MODE!=="admin");
   var shell=h("div",{class:"wrap"});
   if(!S.ready){root.appendChild(h("div",{class:"boot",role:"status","aria-label":"Loading"},[h("img",{src:"logo.png",alt:"Tusim"}),h("div",{class:"bar"},[h("i")])]));return;}
   if(S.setup){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},[h("b",{text:"Setup not finished"}),h("span",{text:"Open public/config.js and paste your Firebase settings. The README explains how."})])]));return;}
@@ -762,15 +1182,22 @@ function render(){
     return;
   }
   if(!S.profile){root.appendChild(h("div",{class:"wrap"},[loginView()]));return;}
-  root.appendChild(h("div",{class:"top"},[h("div",{class:"wrap"},[
-    h("div",{class:"brand"},[h("i",{text:"T"}),S.settings.shopName||"Tusim"]),h("div",{class:"sp"}),h("span",{class:"chip-user",text:S.profile.name})])]));
-  var v=S.view;var node;
-  var adm=S.isAdmin&&!S.asCustomer;if(v==="admin"&&!adm)v=S.view="shop";
-  node=v==="shop"?shopView():v==="cart"?cartView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
-  if(S.demo)shell.appendChild(h("div",{class:"note",style:"margin-top:12px",text:window.MM_MODE==="admin"?"Admin demo: sample orders aur menu. Data sirf is page mein rehta hai.":window.MM_MODE==="customer"?"Customer demo: customer ko sirf ye dikhta hai. Data sirf is page mein rehta hai.":"Demo: Admin tab bhi dikhega. Data sirf is page mein rehta hai."}));
-  shell.appendChild(node);root.appendChild(shell);
-  var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},window.MM_MODE==="admin"?[tab("admin","Admin")]:[tab("shop","Shop"),tab("cart","Cart",cartCount()),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
-  root.appendChild(n);
+  var v=S.view;var adm=S.isAdmin&&!S.asCustomer;if(v==="admin"&&!adm)v=S.view="shop";
+  var isAdminPage=window.MM_MODE==="admin";
+  if(isAdminPage||v==="admin"){
+    root.appendChild(h("div",{class:"top"},[h("div",{class:"wrap"},[h("div",{class:"brand"},[h("i",{text:"T"}),S.settings.shopName||"Tusim"]),h("div",{class:"sp"}),h("span",{class:"chip-user",text:S.profile.name})])]));
+  }
+  if(!isAdminPage&&!S.coords&&!lsGet("mm_locskip",0)&&(v==="shop")){root.appendChild(h("div",{class:"wrap"},[gateView()]));return;}
+  var node=v==="shop"?shopView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
+  var wide=(v==="shop"||v==="product");
+  if(wide){root.appendChild(h("div",{class:"wrap"},[node]));}
+  else{shell.appendChild(node);root.appendChild(shell);}
+  var showTabs=isAdminPage?true:!!CUSTOMER_TABS[v]||v==="admin";
+  if(!isAdminPage&&(v==="shop"||v==="cats"||v==="cat"||v==="wish")){var cp=cartPill();if(cp)root.appendChild(cp);}
+  if(showTabs){
+    var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},isAdminPage?[tab("admin","Admin")]:[tab("shop","Home"),tab("cats","Categories"),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
+    root.appendChild(n);
+  }
 }
 boot();
 })();
