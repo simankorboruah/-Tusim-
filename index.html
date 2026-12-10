@@ -168,7 +168,10 @@ body.lg .phrow{background:#fff}
 .icon-btn .ico{width:18px;height:18px}
 .hd{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,#0a1030,#0b4bb3 70%,#0b5bd3);color:#fff;border-radius:0 0 26px 26px;display:grid;gap:12px}
+.hcart{position:relative}
+.cbadge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ffb703;color:#0a1030;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #0c2a85;box-sizing:content-box;line-height:1}
 .hd-row{display:flex;align-items:center;gap:10px}
+.hd-row .sp{flex:1}
 .brand img.bmark{width:32px;height:32px;object-fit:contain;display:block;flex:none}
 .brand.w img.bmark{width:36px;height:36px;padding:4px;box-sizing:border-box;background:#fff;border-radius:10px}
 .brand.w{color:#fff;font-size:22px}.brand.w i{background:#fff;color:#0b5bd3}
@@ -333,7 +336,7 @@ var TONES={"Chicken":"chicken","Mutton":"mutton","Fish":"fish","Eggs & More":"eg
 /* ---------- state ---------- */
 var S={db:null,uid:null,isAdmin:false,dbOk:false,
   profile:lsGet("mm_profile",null),cart:lsGet("mm_cart",{}),
-  products:[],productsLoaded:false,settings:{shopOpen:true,fee:10,perKm:1,freeAbove:499,packaging:0,radius:8,lat:"",lng:"",eta:"",wa:"",shopName:"Tusim",minOrder:0,notice:"",bannerTitle:"",bannerSub:"",bannerPhoto:""},
+  products:[],productsLoaded:false,settings:{shopOpen:true,fee:10,perKm:1,freeAbove:499,packaging:0,radius:8,lat:"",lng:"",eta:"",wa:"",shopName:"Tusim",minOrder:0,notice:"",bannerTitle:"",bannerSub:"",bannerPhoto:"",stripTitle:"",stripSub:""},
   myOrders:lsGet("mm_orders",{}),allOrders:[],
   view:"shop",cat:"All",pid:null,stack:[],adminTab:"orders",orderFilter:"Open",last:null,note:null,
   form:{a:lsGet("mm_addr",""),n:"",who:"me",rn:"",rp:""},locLink:lsGet("mm_loc",""),
@@ -660,7 +663,7 @@ function banner(){
 function strip(){
   var s=S.settings;
   return h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),
-    h("div",null,[h("b",{text:"Fresh cut"+(s.eta?" · "+s.eta:"")}),h("div",{class:"small muted",text:deliveryLabel()+" · Cash on delivery"})])]);
+    h("div",null,[h("b",{text:s.stripTitle||s.eta||"Fast delivery to your door"}),h("div",{class:"small muted",text:s.stripSub||(deliveryLabel()+" · Cash on delivery")})])]);
 }
 function openLocSheet(){
   var ml=h("input",{type:"url",id:"ml2",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c){setCoords(c);}}});
@@ -710,6 +713,7 @@ function shopView(){
   });
   var hd=h("div",{class:"hd"},[
     h("div",{class:"hd-row"},[h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),s.shopName||"Tusim"]),h("div",{class:"sp"}),
+      h("button",{class:"round hcart",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Cart"+(cartCount()?", "+cartCount()+" items":""),onclick:function(){go("cart");}},[ic("cart"),cartCount()?h("span",{class:"cbadge",text:String(cartCount())}):null]),
       h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Wishlist",onclick:function(){go("wish");}},[svg(ICON.heart)])]),
     h("button",{class:"locrow",onclick:openLocSheet},[h("span",{class:"lic"},[ic("pin")]),
       h("span",{class:"lt"},[h("small",{text:S.coords?"Delivering to your current location":"Tap to set your delivery location"}),h("b",{text:S.area||(S.coords?"Your location":"Set location")})]),
@@ -900,7 +904,7 @@ function checkoutView(){
       h("label",{class:"f","for":"ad"},[h("span",null,["House no., street, landmark ",h("span",{class:"req",text:"Required"})]),addr]),
       h("div",{class:"small muted",text:"Our rider needs this to find your door."})]),
     h("div",{class:"card"},[h("h3",{text:"Delivery"}),
-      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:"Fresh cut to order"+(S.settings.eta?" · "+S.settings.eta:"")}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
+      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:S.settings.stripTitle||S.settings.eta||"Delivery to your door"}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
     h("div",{class:"card"},[h("h3",{text:"Payment"}),
       h("div",{class:"pay off"},[h("div",null,[h("b",{text:"Pay now by UPI"}),h("div",{class:"small",text:"Not available. Please pay cash on delivery."})]),h("span",{class:"radio"})]),
       h("div",{class:"pay on"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small muted",text:"Pay cash to the rider when your order arrives."})]),h("span",{class:"radio sel"})]),
@@ -1136,6 +1140,8 @@ function adminSettings(){
   var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
   var fee=numIn("sf",s0.fee),perKm=numIn("spk",s0.perKm),fa=numIn("sfa",s0.freeAbove),pk=numIn("sp",s0.packaging),mo=numIn("sm",s0.minOrder),rad=numIn("sr",s0.radius);
   var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:s0.eta||""});
+  var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:s0.stripTitle||""});
+  var ss=h("input",{type:"text",id:"sss",maxlength:"80",placeholder:"Leave empty to show distance and Cash on delivery",value:s0.stripSub||""});
   var lat=h("input",{type:"text",id:"sla",inputmode:"decimal",value:s0.lat===""||s0.lat==null?"":String(s0.lat)});
   var lng=h("input",{type:"text",id:"slo",inputmode:"decimal",value:s0.lng===""||s0.lng==null?"":String(s0.lng)});
   var locSt=h("div",{class:"small muted",text:shopLoc()?"Shop location is set.":"Not set. Customers will not be checked for distance."});
@@ -1167,6 +1173,9 @@ function adminSettings(){
       h("label",{class:"f","for":"sr"},["Delivery area in km from the shop (0 for no limit)",rad]),
       h("b",{text:"Shop location"}),locSt,locBtn,
       h("div",{class:"row"},[h("label",{class:"f",style:"flex:1","for":"sla"},["Latitude",lat]),h("label",{class:"f",style:"flex:1","for":"slo"},["Longitude",lng])])]),
+    h("div",{class:"card"},[h("h3",{text:"Line below the banner"}),
+      h("label",{class:"f","for":"sst"},["Big text (leave empty to use the delivery time above)",st]),
+      h("label",{class:"f","for":"sss"},["Small text under it",ss])]),
     h("div",{class:"card"},[h("h3",{text:"Home banner"}),
       h("label",{class:"f","for":"sbt"},["Banner heading",bt]),h("label",{class:"f","for":"sbs"},["Banner line",bs]),
       h("label",{class:"f","for":"sbf"},["Banner photo (optional)",bf]),bprev,
@@ -1176,7 +1185,7 @@ function adminSettings(){
       if((la||lo)&&!(isFinite(Number(la))&&isFinite(Number(lo))&&la!==""&&lo!=="")){toast("Enter a valid latitude and longitude, or leave both empty.");return;}
       try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:num(fee.value),perKm:num(perKm.value),freeAbove:num(fa.value),packaging:num(pk.value),minOrder:num(mo.value),radius:num(rad.value),
         lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),eta:eta.value.trim(),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",notice:nt.value.trim(),
-        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto});toast("Settings saved");}
+        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto,stripTitle:st.value.trim(),stripSub:ss.value.trim()});toast("Settings saved");}
       catch(e){toast("Could not save. Try a smaller banner photo.");}}},["Save settings"])]);
 }
 
