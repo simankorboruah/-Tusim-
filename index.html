@@ -317,6 +317,31 @@ body.food .banner{background:linear-gradient(120deg,#e23b1f,#7a120a)}
 body.food .banner.b2{background:linear-gradient(120deg,#f59e0b,#b45309)}
 body.food .banner.b3{background:linear-gradient(120deg,#7a120a,#2b0604)}
 body.food .tile:not(:has(img)){background:var(--accent-soft)!important;color:#a3190d}
+
+.msp{position:fixed;inset:0;z-index:200;display:grid;place-items:center;color:#fff;animation:mspIn .25s ease both}
+.msp.mf{background:radial-gradient(circle at 50% 55%,#ee3b2c,#b2140d 75%)}
+.msp.mg{background:radial-gradient(circle at 50% 55%,#1d6fe8,#0a1030 80%)}
+.msp.out{animation:mspOut .35s ease both}
+@keyframes mspIn{from{opacity:0}to{opacity:1}}@keyframes mspOut{to{opacity:0}}
+.msp-in{display:grid;justify-items:center;gap:6px;text-align:center}
+.msp-ic{position:relative;width:150px;height:130px;display:grid;place-items:end center;font-size:64px}
+.msp-t{display:grid;justify-items:center;line-height:1;margin-top:4px;animation:mspUp .6s .35s cubic-bezier(.2,1.4,.4,1) both}
+.msp-t b{font-size:58px;font-weight:900;letter-spacing:-1px;font-family:"Baloo 2","Poppins",system-ui,sans-serif}
+.msp-t span{font-size:38px;font-weight:900;letter-spacing:2px;margin-top:2px}
+.mf .msp-t span{color:#ffc61a}.mg .msp-t span{color:var(--gold)}
+.msp-tag{font-style:italic;font-size:20px;opacity:.85;margin-top:10px;animation:mspUp .6s .9s ease both;font-family:"Pacifico",cursive,system-ui}
+@keyframes mspUp{from{opacity:0;transform:translateY(22px) scale(.85)}to{opacity:1;transform:none}}
+.bowl{font-size:76px;animation:bowlPop .7s .05s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes bowlPop{from{transform:scale(0) rotate(-20deg)}to{transform:none}}
+.st{position:absolute;bottom:62px;width:10px;height:42px;border-radius:10px;background:linear-gradient(#ffd75e,transparent);opacity:0;animation:steam 1.3s infinite ease-out}
+.s1{left:46px;animation-delay:.5s}.s2{left:70px;animation-delay:.8s;height:54px}.s3{left:94px;animation-delay:1.1s}
+@keyframes steam{0%{opacity:0;transform:translateY(14px) scaleY(.5)}30%{opacity:.9}100%{opacity:0;transform:translateY(-34px) scaleY(1.2)}}
+.cartx{font-size:78px;position:relative;z-index:2;animation:cartIn .7s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes cartIn{from{transform:translateX(-170px) rotate(-8deg)}to{transform:none}}
+.dr{position:absolute;top:-20px;font-size:32px;opacity:0;z-index:1;animation:drop .6s ease-in both}
+.d0{left:34px;animation-delay:.55s}.d1{left:62px;animation-delay:.75s}.d2{left:88px;animation-delay:.95s}.d3{left:112px;animation-delay:1.15s}
+@keyframes drop{0%{opacity:0;transform:translateY(-40px)}30%{opacity:1}100%{opacity:1;transform:translateY(58px) scale(.8)}}
+@media (prefers-reduced-motion:reduce){.msp *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 
 </head>
@@ -736,11 +761,25 @@ function gateView(){
     S.coords?h("button",{class:"btn big block",onclick:function(){render();}},["Continue"]):null,
     h("button",{class:"linkbtn",onclick:function(){lsSet("mm_locskip",1);render();}},["Skip for now, show me the menu"])]);
 }
+function modeSplash(id){
+  var old=document.querySelector(".msp");if(old)old.remove();
+  var food=id==="food";
+  var drops=food?["🍔","🥟","🌯","🍟"]:["🍗","🥚","🐟","🥩"];
+  var el=h("div",{class:"msp "+(food?"mf":"mg"),role:"presentation",onclick:function(){end();}},[
+    h("div",{class:"msp-in"},[
+      h("div",{class:"msp-ic"},food?[h("i",{class:"st s1"}),h("i",{class:"st s2"}),h("i",{class:"st s3"}),h("span",{class:"bowl",text:"🍜"})]
+        :[h("span",{class:"cartx",text:"🛒"})].concat(drops.map(function(e,i){return h("span",{class:"dr d"+i,text:e});}))),
+      h("div",{class:"msp-t"},[h("b",{text:"Tusim"}),h("span",{text:food?"FAST FOOD":"GROCERY"})]),
+      h("div",{class:"msp-tag",text:food?"Hungry? We've got you!":"Fresh to your door"})])]);
+  document.body.appendChild(el);
+  var done=false;function end(){if(done)return;done=true;el.classList.add("out");setTimeout(function(){el.remove();},350);}
+  setTimeout(end,1900);
+}
 function modeSwitch(){
   function t(id,title,sub,emo){
     var on=S.mode===id;
     return h("button",{class:"mtile"+(on?" on":""),type:"button","aria-pressed":on,onclick:function(){
-      if(S.mode===id)return;S.mode=id;lsSet("mm_mode",id);S.vf="all";render();window.scrollTo(0,0);}},
+      if(S.mode===id)return;S.mode=id;lsSet("mm_mode",id);S.vf="all";render();window.scrollTo(0,0);modeSplash(id);}},
       [h("span",{class:"mic",text:emo}),h("span",{class:"mt"},[h("b",{text:title}),h("small",{text:sub})])]);
   }
   return h("div",{class:"mswitch",role:"group","aria-label":"Choose a section"},[t("grocery","Tusim Grocery","Meat, fish, eggs","🛒"),t("food","Tusim Fast Food","Hot food, made fresh","🍔")]);
