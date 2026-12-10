@@ -391,6 +391,20 @@ var STARTER=[
  {id:"eggs-tray",name:"Farm Eggs (Tray of 30)",cat:"Eggs & More",price:210,unit:"pc",step:1,cut:"Tray of 30",desc:"Fresh farm eggs, graded and packed.",shelf:"Use within 10 days"},
  {id:"eggs-6",name:"Farm Eggs (Pack of 6)",cat:"Eggs & More",price:48,unit:"pc",step:1,cut:"Pack of 6",desc:"A small pack for the week.",shelf:"Use within 10 days"}
 ];
+var GROCERY_MORE=[
+ {id:"gr-potato",name:"Potato (Aloo)",cat:"Vegetables",price:30,unit:"kg",step:0.5,cut:"Fresh",desc:"Fresh potatoes, sorted and cleaned."},
+ {id:"gr-onion",name:"Onion (Pyaz)",cat:"Vegetables",price:40,unit:"kg",step:0.5,cut:"Fresh",desc:"Firm, dry onions."},
+ {id:"gr-tomato",name:"Tomato",cat:"Vegetables",price:40,unit:"kg",step:0.5,cut:"Fresh",desc:"Ripe red tomatoes."},
+ {id:"gr-green-chilli",name:"Green Chilli",cat:"Vegetables",price:20,unit:"pc",step:1,cut:"100 g pack",desc:"Fresh green chillies."},
+ {id:"gr-banana",name:"Banana",cat:"Fruits",price:60,unit:"kg",step:0.5,cut:"Fresh",desc:"Sweet ripe bananas."},
+ {id:"gr-apple",name:"Apple",cat:"Fruits",price:180,unit:"kg",step:0.5,cut:"Fresh",desc:"Crisp, juicy apples."},
+ {id:"gr-milk",name:"Milk 500 ml",cat:"Dairy",price:30,unit:"pc",step:1,cut:"500 ml pack",desc:"Fresh toned milk."},
+ {id:"gr-curd",name:"Curd 400 g",cat:"Dairy",price:40,unit:"pc",step:1,cut:"400 g cup",desc:"Fresh set curd."},
+ {id:"gr-rice",name:"Rice 5 kg",cat:"Staples",price:320,unit:"pc",step:1,cut:"5 kg bag",desc:"Everyday cooking rice."},
+ {id:"gr-atta",name:"Atta 5 kg",cat:"Staples",price:240,unit:"pc",step:1,cut:"5 kg bag",desc:"Whole wheat flour."},
+ {id:"gr-dal",name:"Masoor Dal 1 kg",cat:"Staples",price:110,unit:"pc",step:1,cut:"1 kg pack",desc:"Clean split red lentils."},
+ {id:"gr-oil",name:"Mustard Oil 1 L",cat:"Staples",price:170,unit:"pc",step:1,cut:"1 litre",desc:"Pure mustard oil."}
+].map(function(p){return Object.assign({section:"grocery",shelf:"Store in a cool place"},p);});
 var FOOD_STARTER=[
  {id:"ff-veg-momo",name:"Veg Momo (5 pcs)",cat:"Momos",price:60,veg:true},
  {id:"ff-chicken-momo",name:"Chicken Momo (5 pcs)",cat:"Momos",price:80,veg:false},
@@ -584,7 +598,7 @@ function tab(id,label,badge){
 }
 
 /* ---------- money, delivery, navigation helpers ---------- */
-var CAT_EMO={"Chicken":"🍗","Mutton":"🥩","Fish":"🐟","Eggs & More":"🥚","Momos":"🥟","Rolls":"🌯","Chowmein":"🍜","Noodles":"🍜","Burger":"🍔","Pizza":"🍕","Snacks":"🍟","Fries":"🍟","Biryani":"🍛","Rice":"🍛","Chinese":"🥡","Drinks":"🥤","Sandwich":"🥪","Desserts":"🍨","Thali":"🍱","Fast food":"🍔"};
+var CAT_EMO={"Chicken":"🍗","Mutton":"🥩","Fish":"🐟","Eggs & More":"🥚","Momos":"🥟","Rolls":"🌯","Chowmein":"🍜","Noodles":"🍜","Burger":"🍔","Pizza":"🍕","Snacks":"🍟","Fries":"🍟","Biryani":"🍛","Rice":"🍛","Chinese":"🥡","Drinks":"🥤","Sandwich":"🥪","Desserts":"🍨","Thali":"🍱","Fast food":"🍔","Vegetables":"🥦","Fruits":"🍎","Dairy":"🥛","Staples":"🌾","Bakery":"🍞","Spices":"🌶️","Snacks & Drinks":"🧃","Household":"🧴"};
 var FLOW=["New","Confirmed","Out for delivery","Delivered"];
 function num(v){var n=Number(v);return isFinite(n)?n:0;}
 function shopLoc(){var s=S.settings;if(s.lat==null||s.lat===""||s.lng==null||s.lng==="")return null;var la=Number(s.lat),lo=Number(s.lng);return (isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null;}
@@ -715,9 +729,9 @@ function banner(){
   function slide(cls,style,kids){return h("div",{class:"bslide "+cls,style:style||null},kids);}
   var slides=[
     slide("banner"+(bg?" ph":""),bg?"background-image:linear-gradient(90deg,rgba(6,12,40,.8),rgba(6,12,40,.2)),url("+bphoto+")":null,[
-      h("small",{text:food?"Tusim Fast Food":"Fresh and local"}),
-      h("h2",{text:food?(s.foodBannerTitle||"Hot food, ready fast"):(s.bannerTitle||"Fresh meat and fish, delivered to your door")}),
-      h("p",{text:food?(s.foodBannerSub||"Momos, rolls, chowmein and more, made when you order."):(s.bannerSub||"Cut and packed on the day you order.")}),
+      h("small",{text:food?"Tusim Fast Food":"Tusim Grocery"}),
+      h("h2",{text:food?(s.foodBannerTitle||"Hot food, ready fast"):(s.bannerTitle||"Everyday groceries, delivered to your door")}),
+      h("p",{text:food?(s.foodBannerSub||"Momos, rolls, chowmein and more, made when you order."):(s.bannerSub||"Vegetables, fruits, meat, fish, eggs and more.")}),
       h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Shop now"])]),
     slide("banner b2",null,[
       h("small",{text:"Delivery"}),
@@ -726,8 +740,8 @@ function banner(){
       h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Order now"])]),
     slide("banner b3",null,[
       h("small",{text:"Why Tusim"}),
-      h("h2",{text:food?"Hot, fresh and packed to order":"Cleaned, cut and packed fresh"}),
-      h("p",{text:food?"Order now and eat it hot at your door.":"Chicken, mutton, fish and eggs. Order today, cook today."}),
+      h("h2",{text:food?"Hot, fresh and packed to order":"Fresh and packed with care"}),
+      h("p",{text:food?"Order now and eat it hot at your door.":"Vegetables, fruits, dairy, meat, fish and eggs. Order today."}),
       h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["See the menu"])])];
   var track=h("div",{class:"btrack"},slides);
   var dots=h("div",{class:"bdots"},slides.map(function(_,k){return h("i",{class:k===0?"on":""});}));
@@ -764,13 +778,13 @@ function gateView(){
 function modeSplash(id){
   var old=document.querySelector(".msp");if(old)old.remove();
   var food=id==="food";
-  var drops=food?["🍔","🥟","🌯","🍟"]:["🍗","🥚","🐟","🥩"];
+  var drops=food?["🍔","🥟","🌯","🍟"]:["🥦","🍎","🥛","🍗"];
   var el=h("div",{class:"msp "+(food?"mf":"mg"),role:"presentation",onclick:function(){end();}},[
     h("div",{class:"msp-in"},[
       h("div",{class:"msp-ic"},food?[h("i",{class:"st s1"}),h("i",{class:"st s2"}),h("i",{class:"st s3"}),h("span",{class:"bowl",text:"🍜"})]
         :[h("span",{class:"cartx",text:"🛒"})].concat(drops.map(function(e,i){return h("span",{class:"dr d"+i,text:e});}))),
       h("div",{class:"msp-t"},[h("b",{text:"Tusim"}),h("span",{text:food?"FAST FOOD":"GROCERY"})]),
-      h("div",{class:"msp-tag",text:food?"Hungry? We've got you!":"Fresh to your door"})])]);
+      h("div",{class:"msp-tag",text:food?"Hungry? We've got you!":"Everything fresh, to your door"})])]);
   document.body.appendChild(el);
   var done=false;function end(){if(done)return;done=true;el.classList.add("out");setTimeout(function(){el.remove();},350);}
   setTimeout(end,1900);
@@ -782,7 +796,7 @@ function modeSwitch(){
       if(S.mode===id)return;S.mode=id;lsSet("mm_mode",id);S.vf="all";render();window.scrollTo(0,0);modeSplash(id);}},
       [h("span",{class:"mic",text:emo}),h("span",{class:"mt"},[h("b",{text:title}),h("small",{text:sub})])]);
   }
-  return h("div",{class:"mswitch",role:"group","aria-label":"Choose a section"},[t("grocery","Tusim Grocery","Meat, fish, eggs","🛒"),t("food","Tusim Fast Food","Hot food, made fresh","🍔")]);
+  return h("div",{class:"mswitch",role:"group","aria-label":"Choose a section"},[t("grocery","Tusim Grocery","Daily essentials","🛒"),t("food","Tusim Fast Food","Hot food, made fresh","🍔")]);
 }
 function foodRow(p){
   var out=p.inStock===false,q=S.cart[p.id];
@@ -821,7 +835,7 @@ function shopView(){
   var prods=modeProds(),cats=catList(prods),s=S.settings,food=S.mode==="food";
   var d=myDist();
   var sr=h("div",{class:food?"flist":"grid2",hidden:true});
-  var q=h("input",{type:"text",class:"sbox",placeholder:food?"Search momos, rolls, chowmein":"Search chicken, mutton, fish, eggs",autocomplete:"off","aria-label":"Search"});
+  var q=h("input",{type:"text",class:"sbox",placeholder:food?"Search momos, rolls, chowmein":"Search vegetables, chicken, fish, eggs",autocomplete:"off","aria-label":"Search"});
   var mine=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
   var closed=s.shopOpen===false?h("div",{class:"note",text:"We are closed right now. You can look at the menu. Orders open soon."}):null;
   var last=mine.length?h("div",{class:"card row sb"},[
@@ -899,7 +913,7 @@ function productView(){
         h("div",{class:"row",style:"align-items:baseline"},[h("span",{class:"price big",text:rupee(p.price)}),h("span",{class:"small muted",text:"Inclusive of all taxes"})]),
         h("div",{class:"card"},[
           h("h3",{text:"About this item"}),
-          h("p",{class:"muted",style:"margin:0",text:p.desc||"Fresh and cleaned, packed on the day."}),
+          h("p",{class:"muted",style:"margin:0",text:p.desc||"Fresh and packed on the day."}),
           h("div",{class:"facts"},[fact("Freshness",p.shelf||"Cook within 24 hours"),fact("Category",p.cat)]),
           h("div",{class:"trust"},[h("span",{class:"tic"},[ic("check")]),h("div",null,[h("b",{text:"Check at the door"}),h("div",{class:"small muted",text:"Check your items before paying. Refuse a damaged or wrong item and you pay nothing for it."})])]),
           h("div",{class:"trust"},[h("span",{class:"tic"},[ic("help")]),h("div",null,[h("b",{text:"Problem later?"}),h("div",{class:"small muted",text:"Call or message the shop on WhatsApp from Account, Help and support, within 24 hours."})])])]),
@@ -1211,6 +1225,8 @@ function adminMenu(){
     h("div",{class:"chips"},[["all","All"],["grocery","Tusim Grocery"],["food","Tusim Fast Food"]].map(function(x){return h("button",{class:"chip",type:"button","aria-pressed":S.adminSec===x[0],onclick:function(){S.adminSec=x[0];render();}},[x[1]]);})),
     !ps.some(function(p){return secOf(p)==="grocery";})?h("div",{class:"empty"},[h("b",{text:"Grocery menu is empty"}),h("span",{text:"Load nine ready items, then change prices and photos."}),
       h("button",{class:"btn",onclick:loadStarter},["Load grocery starter"])]):null,
+    ps.some(function(p){return secOf(p)==="grocery";})&&!ps.some(function(p){return p.cat==="Vegetables";})?h("div",{class:"empty"},[h("b",{text:"Add vegetables, fruits, dairy and staples"}),h("span",{text:"Load 12 sample grocery items. Your meat, fish and eggs stay as they are. Change rates and photos after."}),
+      h("button",{class:"btn",onclick:loadMoreGrocery},["Load vegetables and groceries"])]):null,
     !ps.some(function(p){return secOf(p)==="food";})?h("div",{class:"empty"},[h("b",{text:"Fast Food menu is empty"}),h("span",{text:"Load 12 sample items (momos, rolls, chowmein...), then change prices and add photos."}),
       h("button",{class:"btn",onclick:loadFoodStarter},["Load fast food starter"])]):null,
     ps.length?h("div",{class:"stack"},ps.filter(function(p){return S.adminSec==="all"||secOf(p)===S.adminSec;}).map(adminProdRow)):null]);
@@ -1232,7 +1248,7 @@ function openEditor(p0){
   var photo=p.photo||"";
   var secSel=h("select",{id:"esec"},[h("option",{value:"grocery",text:"Tusim Grocery"}),h("option",{value:"food",text:"Tusim Fast Food"})]);secSel.value=secOf(p);
   var vegSel=h("select",{id:"evg"},[h("option",{value:"1",text:"Veg (green mark)"}),h("option",{value:"0",text:"Non-veg (red mark)"})]);vegSel.value=p.veg===false?"0":"1";
-  var cats=Array.from(new Set(["Chicken","Mutton","Fish","Eggs & More"].concat(S.products.map(function(x){return x.cat;}))));
+  var cats=Array.from(new Set(["Chicken","Mutton","Fish","Eggs & More","Vegetables","Fruits","Dairy","Staples"].concat(S.products.map(function(x){return x.cat;}))));
   var nm=h("input",{type:"text",id:"en",value:p.name||""});
   var ct=h("input",{type:"text",id:"ec",value:p.cat||"",setAttribute:null,list:"ecl"});
   var dl=h("datalist",{id:"ecl"},cats.map(function(c){return h("option",{value:c});}));
@@ -1282,6 +1298,10 @@ async function loadFoodStarter(){
   try{await Promise.all(FOOD_STARTER.map(function(p){var d=Object.assign({inStock:true},p);delete d.id;return S.db.doc("products/"+p.id).set(d);}));S.adminSec="food";toast("Fast food starter loaded");}
   catch(e){toast("Could not load. Try again.");}
 }
+async function loadMoreGrocery(){
+  try{await Promise.all(GROCERY_MORE.map(function(p){var d=Object.assign({inStock:true},p);delete d.id;return S.db.doc("products/"+p.id).set(d);}));toast("Vegetables and grocery items loaded");}
+  catch(e){toast("Could not load. Try again.");}
+}
 async function loadStarter(){
   try{await Promise.all(STARTER.map(function(p){var d=Object.assign({inStock:true},p);delete d.id;return S.db.doc("products/"+p.id).set(d);}));toast("Starter menu loaded");}
   catch(e){toast("Could not load. Try again.");}
@@ -1305,8 +1325,8 @@ function adminSettings(){
       function(){locBtn.disabled=false;locSt.textContent="Could not get location. Allow location for this site and try again.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}},["Use my current location as the shop location"]);
   var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp and call number",value:s0.wa||""});
   var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, mutton fresh from 8 AM",text:s0.notice||""});
-  var bt=h("input",{type:"text",id:"sbt",placeholder:"Fresh meat and fish, delivered to your door",value:s0.bannerTitle||""});
-  var bs=h("input",{type:"text",id:"sbs",placeholder:"Cut and packed on the day you order.",value:s0.bannerSub||""});
+  var bt=h("input",{type:"text",id:"sbt",placeholder:"Everyday groceries, delivered to your door",value:s0.bannerTitle||""});
+  var bs=h("input",{type:"text",id:"sbs",placeholder:"Vegetables, fruits, meat, fish, eggs and more.",value:s0.bannerSub||""});
   var fbt=h("input",{type:"text",id:"sfbt",placeholder:"Hot food, ready fast",value:s0.foodBannerTitle||""});
   var fbs=h("input",{type:"text",id:"sfbs",placeholder:"Momos, rolls, chowmein and more, made when you order.",value:s0.foodBannerSub||""});
   var fphoto=s0.foodBannerPhoto||"";var fprev=h("div",{class:"small muted",text:fphoto?"Fast Food banner photo is set.":"No photo. A red banner is shown."});
