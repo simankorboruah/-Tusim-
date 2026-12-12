@@ -342,6 +342,36 @@ body.food .tile:not(:has(img)){background:var(--accent-soft)!important;color:#a3
 .d0{left:34px;animation-delay:.55s}.d1{left:62px;animation-delay:.75s}.d2{left:88px;animation-delay:.95s}.d3{left:112px;animation-delay:1.15s}
 @keyframes drop{0%{opacity:0;transform:translateY(-40px)}30%{opacity:1}100%{opacity:1;transform:translateY(58px) scale(.8)}}
 @media (prefers-reduced-motion:reduce){.msp *{animation-duration:.01s!important;animation-delay:0s!important}}
+/* ---- roles, charts, delivery ---- */
+.chart{width:100%;height:auto;display:block}
+.chart .bar{fill:var(--accent)}.chart .bar0{fill:var(--line)}
+.chart text{font-size:10px;fill:var(--muted)}.chart .cv{font-weight:700;fill:var(--ink)}.chart .cax{stroke:var(--line);stroke-width:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{display:grid;gap:2px;align-content:start;min-width:0}
+.stat .tot{font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+body.role-seller{--accent:#0f9d73;--accent-soft:#dff5ec}
+body.role-delivery{--accent:#e8590c;--accent-soft:#ffeadb}
+body.role-seller .hd{background:linear-gradient(160deg,#052e22,#0b7a58 70%,#0f9d73)}
+body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8590c)}
+.role-hd{padding-bottom:16px;margin-bottom:6px}
+.rtag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 9px;white-space:nowrap}
+.rolebody{padding-bottom:90px}
+.stops{display:grid;gap:12px}
+.stop{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.stop .dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none}
+.stop.p .dot{background:#2f9e44}.stop.d .dot{background:#e03131}
+.stop small{display:block;font-weight:700;letter-spacing:.06em;color:var(--muted);font-size:11px}
+.stop b{overflow-wrap:anywhere}
+.sw{width:58px;height:32px;border-radius:99px;border:0;background:#c3c9d4;position:relative;flex:none;padding:0}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.sw.on{background:var(--good)}.sw.on i{left:30px}
+.dp-online{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dp-online.on{border-color:var(--good);background:var(--good-soft)}
+.dp-id{display:flex;gap:14px;align-items:center}
+.dp-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}.dp-photo.sm{width:44px;height:44px}
+.bthumb{width:56px;height:40px;border-radius:8px;background:linear-gradient(120deg,#0b5bd3,#0a1030);flex:none;background-size:cover;background-position:center}
+.shopname{color:var(--accent);font-weight:600}
+
 </style>
 
 </head>
@@ -351,6 +381,7 @@ body.food .tile:not(:has(img)){background:var(--accent-soft)!important;color:#a3
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -424,7 +455,7 @@ var TONES={"Chicken":"chicken","Mutton":"mutton","Fish":"fish","Eggs & More":"eg
 /* ---------- state ---------- */
 var S={db:null,uid:null,isAdmin:false,dbOk:false,
   profile:lsGet("mm_profile",null),cart:lsGet("mm_cart",{}),
-  products:[],productsLoaded:false,settings:{shopOpen:true,fee:10,perKm:1,freeAbove:499,packaging:0,radius:8,lat:"",lng:"",eta:"",wa:"",shopName:"Tusim",minOrder:0,notice:"",bannerTitle:"",bannerSub:"",bannerPhoto:"",stripTitle:"",stripSub:"",foodBannerTitle:"",foodBannerSub:"",foodBannerPhoto:""},
+  products:[],productsLoaded:false,settings:{shopOpen:true,fee:10,perKm:1,freeAbove:499,packaging:0,radius:8,lat:"",lng:"",eta:"",wa:"",shopName:"Tusim",minOrder:0,notice:"",bannerTitle:"",bannerSub:"",bannerPhoto:"",stripTitle:"",stripSub:"",vapid:"",dpBase:20,dpPerKm:6,foodBannerTitle:"",foodBannerSub:"",foodBannerPhoto:""},
   myOrders:lsGet("mm_orders",{}),allOrders:[],mode:lsGet("mm_mode","grocery")==="food"?"food":"grocery",vf:"all",adminSec:"all",
   view:"shop",cat:"All",pid:null,stack:[],adminTab:"orders",orderFilter:"Open",last:null,note:null,
   form:{a:lsGet("mm_addr",""),n:"",who:"me",rn:"",rp:""},locLink:lsGet("mm_loc",""),
@@ -433,7 +464,9 @@ var S={db:null,uid:null,isAdmin:false,dbOk:false,
 if(!S.coords)S.coords=null;
 var STATUSES=["New","Confirmed","Out for delivery","Delivered","Cancelled"];
 
-function allProducts(){return S.products.length?S.products:(S.dbOk?[]:STARTER.map(function(p){return Object.assign({inStock:true},p);}));}
+function sellerVisible(p){var id=p.sellerId;if(!id||id==="tusim")return true;var sl=S.sellers[id];return !!(sl&&sl.approved&&sl.open!==false);}
+function allProducts(){var b=S.products.length?S.products:(S.dbOk?[]:STARTER.map(function(p){return Object.assign({inStock:true},p);}));return window.MM_MODE==="customer"?b.filter(sellerVisible):b;}
+function soldBy(p){return p.sellerId&&p.sellerId!=="tusim"?(p.shopName||(S.sellers[p.sellerId]||{}).shopName||"Local shop"):"";}
 function secOf(p){return p&&p.section==="food"?"food":"grocery";}
 function modeProds(){return allProducts().filter(function(p){return secOf(p)===S.mode;});}
 function vfOk(p){return S.vf==="veg"?p.veg!==false:S.vf==="nonveg"?p.veg===false:true;}
@@ -452,6 +485,7 @@ function ordersFlat(){
   out.sort(function(a,b){return (b.ts||0)-(a.ts||0);});return out;
 }
 S.allOrdersDocs=[];
+S.sellers={};S.subs=[];S.subIdx={};S.banners=[];S.sx={};S.dx={};S.ax={sellers:[],dboys:[],sellerp:{}};
 
 /* In-memory stand-in for the shop database, used only when this file is opened on its own as a demo. */
 function makeDemoDb(){
@@ -463,11 +497,14 @@ function makeDemoDb(){
   function docRef(path){return {
     get:function(){return Promise.resolve(snapDoc(path));},
     set:function(d){store[path]=JSON.parse(JSON.stringify(d));notify();return Promise.resolve();},
+    merge:function(d){store[path]=merge(store[path]||{},JSON.parse(JSON.stringify(d)));notify();return Promise.resolve();},
     update:function(d){if(store[path]===undefined)return Promise.reject({code:"invalid_argument"});store[path]=merge(store[path],JSON.parse(JSON.stringify(d)));notify();return Promise.resolve();},
     delete:function(){delete store[path];notify();return Promise.resolve();},
     onSnapshot:function(cb){var f=function(){cb(snapDoc(path));};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f;});};}};}
-  function colRef(col){return {doc:function(id){return docRef(col+"/"+id);},
-    onSnapshot:function(cb){var f=function(){cb(snapCol(col));};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f;});};}};}
+  function colRef(col){function mk(flt){return {doc:function(id){return docRef(col+"/"+id);},
+    where:function(f,op,v){return mk(function(d){return (!flt||flt(d))&&d[f]===v;});},
+    onSnapshot:function(cb){var f=function(){var sn=snapCol(col);if(flt){sn.docs=sn.docs.filter(function(x){return flt(x.data());});sn.size=sn.docs.length;sn.empty=!sn.size;}cb(sn);};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f;});};}};}return mk(null);}
+  function batch(){var ops=[];return {set:function(p,d){ops.push(function(){store[p]=JSON.parse(JSON.stringify(d));});},merge:function(p,d){ops.push(function(){store[p]=merge(store[p]||{},JSON.parse(JSON.stringify(d)));});},update:function(p,d){ops.push(function(){if(store[p]===undefined)throw {code:"not-found"};store[p]=merge(store[p],JSON.parse(JSON.stringify(d)));});},commit:function(){try{ops.forEach(function(f){f();});}catch(e){return Promise.reject(e);}notify();return Promise.resolve();}};}
   var now=Date.now(),H=3600000;
   STARTER.forEach(function(p){var d=Object.assign({inStock:true},p);delete d.id;store["products/"+p.id]=d;});
   store["settings/shop"]={shopOpen:true,fee:0,wa:"9876543210",shopName:"Tusim"};
@@ -477,7 +514,7 @@ function makeDemoDb(){
   store["orders/demo-b"]=mk("MMDEMO02","Anjali Borah","9864098765","Flat 3B, Zoo Road, Guwahati 781024","Opposite Don Bosco School",[it("mutton-curry-cut",1)],"Confirmed",1.2*H);
   store["orders/demo-c"]=mk("MMDEMO03","Imran Hussain","9707011223","Beltola Bazar, Guwahati 781028","",[it("rohu",2),it("pomfret",0.5)],"Out for delivery",2.5*H,"https://maps.app.goo.gl/demo2");
   store["orders/demo-d"]=mk("MMDEMO04","Priya Sharma","9954077889","Ganeshguri, Guwahati 781006","Near Dispur Hospital",[it("chicken-boneless",1)],"Delivered",26*H);
-  return {doc:docRef,collection:colRef};
+  return {doc:docRef,collection:colRef,batch:batch};
 }
 
 var unsubs=[];
@@ -487,41 +524,74 @@ function makeFirebaseDb(fs){
   function docRef(path){var r=fs.doc(path);return {
     get:function(){return r.get().then(ds);},
     set:function(d){return r.set(d);},
+    merge:function(d){return r.set(d,{merge:true});},
     update:function(d){return r.update(flat(d,"",{}));},
     delete:function(){return r.delete();},
     onSnapshot:function(cb,err){return r.onSnapshot(function(d){cb(ds(d));},err);}};}
-  function colRef(path){var c=fs.collection(path);return {doc:function(id){return docRef(path+"/"+id);},
-    onSnapshot:function(cb,err){return c.onSnapshot(function(sn){cb({docs:sn.docs.map(ds)});},err);}};}
-  return {doc:docRef,collection:colRef};
+  function colRef(path){function mk(q){return {doc:function(id){return docRef(path+"/"+id);},
+    where:function(f,op,v){return mk(q.where(f,op,v));},
+    onSnapshot:function(cb,err){return q.onSnapshot(function(sn){cb({docs:sn.docs.map(ds)});},err);}};}return mk(fs.collection(path));}
+  function batch(){var b=fs.batch();return {set:function(p,d){b.set(fs.doc(p),d);},merge:function(p,d){b.set(fs.doc(p),d,{merge:true});},update:function(p,d){b.update(fs.doc(p),flat(d,"",{}));},commit:function(){return b.commit();}};}
+  return {doc:docRef,collection:colRef,batch:batch};
 }
+function colList(snap){return snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});}
+function reindexSubs(){S.subIdx={};S.subs.forEach(function(x){(S.subIdx[x.orderId]=S.subIdx[x.orderId]||[]).push(x);});}
 function startSubs(){
   unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
   S.productsLoaded=false;
+  var mode=window.MM_MODE,uid=S.uid;
+  function sub(ref,cb,err){unsubs.push(ref.onSnapshot(cb,err||function(){}));}
   var t=setTimeout(function(){S.productsLoaded=true;render();},10000);
-  unsubs.push(S.db.collection("products").onSnapshot(function(snap){clearTimeout(t);
-    S.products=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
-    S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();}));
-  unsubs.push(S.db.doc("settings/shop").onSnapshot(function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();},function(){}));
-  unsubs.push(S.db.doc("orders/"+S.uid).onSnapshot(function(d){S.myOrders=d.exists?((d.data()||{}).orders||{}):{};lsSet("mm_orders",S.myOrders);render();},function(){}));
-  if(S.isAdmin)unsubs.push(S.db.collection("orders").onSnapshot(function(snap){S.allOrdersDocs=snap.docs.map(function(d){return Object.assign({__id:d.id},d.data());});render();},function(){}));
+  sub(S.db.collection("products"),function(snap){clearTimeout(t);
+    S.products=colList(snap).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
+    S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();});
+  sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();});
+  sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});render();});
+  sub(S.db.collection("banners"),function(snap){S.banners=colList(snap).sort(function(a,b){return (a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0);});render();});
+  if(mode==="customer"){
+    sub(S.db.doc("orders/"+uid),function(d){S.myOrders=d.exists?((d.data()||{}).orders||{}):{};lsSet("mm_orders",S.myOrders);render();});
+    sub(S.db.collection("suborders").where("cuid","==",uid),function(snap){S.subs=colList(snap);reindexSubs();render();});
+  }else if(mode==="admin"&&S.isAdmin){
+    sub(S.db.collection("orders"),function(snap){S.allOrdersDocs=snap.docs.map(function(d){return Object.assign({__id:d.id},d.data());});render();});
+    sub(S.db.collection("suborders"),function(snap){S.subs=colList(snap);reindexSubs();render();});
+    sub(S.db.collection("sellerp"),function(snap){S.ax.sellerp={};colList(snap).forEach(function(x){S.ax.sellerp[x.id]=x;});render();});
+    sub(S.db.collection("dboys"),function(snap){S.ax.dboys=colList(snap);render();});
+  }else if(mode==="seller"){
+    sub(S.db.doc("sellerp/"+uid),function(d){S.sx.priv=d.exists?d.data():null;S.sx.loaded=true;render();});
+    sub(S.db.collection("suborders").where("sellerId","==",uid),function(snap){S.subs=colList(snap);reindexSubs();render();});
+  }else if(mode==="delivery"){
+    sub(S.db.doc("dboys/"+uid),function(d){S.dx.me=d.exists?d.data():null;S.dx.loaded=true;render();});
+    sub(S.db.collection("suborders").where("dboy","==",""),function(snap){S.dx.avail=colList(snap);render();});
+    sub(S.db.collection("suborders").where("dboy","==",uid),function(snap){S.subs=colList(snap);reindexSubs();render();});
+    sub(S.db.collection("drops").where("dboy","==",uid),function(snap){S.dx.drops={};colList(snap).forEach(function(x){S.dx.drops[x.id]=x;});render();});
+  }
 }
+function roleSuffix(m){return m==="seller"?"@seller.tusim.app":"@delivery.tusim.app";}
 function applyUser(user){
   unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
-  if(!user){S.profile=null;S.uid=null;S.isAdmin=false;S.myOrders={};S.allOrdersDocs=[];S.ready=true;render();return;}
-  S.uid=user.uid;
+  var mode=window.MM_MODE;
+  if(!user){S.profile=null;S.uid=null;S.isAdmin=false;S.myOrders={};S.allOrdersDocs=[];S.subs=[];S.sx={};S.dx={};S.ready=true;render();return;}
   var mail=String(user.email||"").toLowerCase();
+  if(mode==="seller"||mode==="delivery"){
+    if(user.isAnonymous||mail.indexOf(roleSuffix(mode))<0){S.uid=null;S.profile=null;S.ready=true;render();return;}
+    S.uid=user.uid;S.isAdmin=false;S.sx={};S.dx={};S.profile={name:"",phone:mail.split("@")[0].replace(/\D/g,"")};S.view="home";
+    S.dbOk=true;S.ready=true;startSubs();render();return;
+  }
   var google=!user.isAnonymous&&mail&&mail===String(window.ADMIN_EMAIL||"").toLowerCase();
-  S.isAdmin=!!google&&window.MM_MODE==="admin";
-  if(user.isAnonymous){S.profile=window.MM_MODE==="admin"?null:lsGet("mm_profile",null);}
-  else if(window.MM_MODE==="admin"){S.profile={name:user.displayName||"Owner",phone:"0"};}
+  if(!user.isAnonymous&&!google){try{firebase.auth().signOut();}catch(e){}return;}
+  S.uid=user.uid;
+  S.isAdmin=!!google&&mode==="admin";
+  if(user.isAnonymous){S.profile=mode==="admin"?null:lsGet("mm_profile",null);}
+  else if(mode==="admin"){S.profile={name:user.displayName||"Owner",phone:"0"};}
   else{S.profile=lsGet("mm_profile",null);}
   S.view=S.isAdmin?"admin":"shop";
   S.dbOk=true;S.ready=true;
   startSubs();render();
-  if(S.profile&&window.MM_MODE!=="admin"&&!S.isAdmin)maybeIntro();
+  if(S.profile&&mode!=="admin"&&!S.isAdmin)maybeIntro();
 }
 function boot(){
-  window.MM_MODE=(location.hash==="#admin")?"admin":"customer";
+  window.MM_MODE=location.hash==="#admin"?"admin":location.hash==="#seller"?"seller":location.hash==="#delivery"?"delivery":"customer";
+  window.addEventListener("hashchange",function(){location.reload();});
   render();
   if(!window.firebase||!window.FIREBASE_CONFIG||String(window.FIREBASE_CONFIG.apiKey||"").indexOf("PASTE")===0){
     S.ready=true;S.setup=true;render();return;
@@ -543,20 +613,46 @@ async function placeOrder(form){
   var o={id:id,name:other?form.rname:S.profile.name,phone:other?form.rphone:S.profile.phone,who:form.who,orderedBy:other?S.profile.name+" · "+S.profile.phone:"",
     address:form.address,landmark:"",mapLink:form.mapLink,note:form.note,dist:t.dist!=null?Math.round(t.dist*10)/10:null,
     items:lines.map(function(l){var i={id:l.p.id,name:l.p.name,qty:l.q,unit:l.p.unit,price:l.p.price};if(S.inotes[l.p.id])i.note=S.inotes[l.p.id];return i;}),
+    shops:t.groups.map(function(g){return g.shop.name;}),
     subtotal:t.sub,fee:t.fee,pack:t.pack,total:t.total,payment:"COD",status:"New",ts:Date.now()};
   var saved=false;
   if(S.db&&S.uid){
+    var drop=S.coords||coordsFromLink(form.mapLink);
+    var ob={};ob[id]=o;
     try{
-      var ref=S.db.doc("orders/"+S.uid);var ob={};ob[id]=o;
-      try{await ref.update({orders:ob});}catch(e){await ref.set({orders:ob});}
-      saved=true;
-    }catch(e){saved=false;}
+      var b=S.db.batch();b.merge("orders/"+S.uid,{orders:ob});
+      t.groups.forEach(function(g,k){
+        var sid=id+"_"+g.shop.id,pk=g.shop.loc,dist=(pk&&drop)?Math.round(distKm(pk,drop)*10)/10:null;
+        var items=g.lines.map(function(l){var i={id:l.p.id,name:l.p.name,qty:l.q,unit:l.p.unit,price:l.p.price};if(S.inotes[l.p.id])i.note=S.inotes[l.p.id];return i;});
+        b.set("suborders/"+sid,{orderId:id,short:id.slice(-5),sellerId:g.shop.id,shop:g.shop.name,pickup:pk||null,pickupArea:g.shop.area||"",dropArea:S.area||"",
+          items:items,subtotal:g.sub,fee:g.fee,collect:g.sub+g.fee+(k===0?t.pack:0),dist:dist,earn:Math.round(num(S.settings.dpBase)+num(S.settings.dpPerKm)*(dist||0)),
+          note:form.note||"",status:"New",cuid:S.uid,dboy:"",dname:"",dphone:"",ts:o.ts,ts2:o.ts});
+        b.set("drops/"+sid,{orderId:id,cuid:S.uid,dboy:"",name:o.name,phone:o.phone,address:o.address,mapLink:o.mapLink||"",lat:drop?drop.lat:null,lng:drop?drop.lng:null});
+      });
+      await b.commit();saved=true;
+    }catch(e){
+      try{await S.db.doc("orders/"+S.uid).merge({orders:ob});saved=true;}catch(e2){saved=false;}
+    }
   }
   S.myOrders[id]=o;lsSet("mm_orders",S.myOrders);
   S.cart={};saveCart();S.inotes={};lsSet("mm_inotes",{});S.inoteOpen={};S.form.n="";S.stack=[];S.last={o:o,saved:saved};S.view="done";render();window.scrollTo(0,0);
 }
+function liveOrder(o){
+  var ss=S.subIdx[o.id];if(!ss||!ss.length)return o;
+  var act=ss.filter(function(x){return x.status!=="Cancelled";}),st;
+  if(!act.length)st="Cancelled";
+  else if(act.every(function(x){return x.status==="Delivered";}))st="Delivered";
+  else if(act.some(function(x){return x.status==="Out for delivery"||x.status==="Delivered";}))st="Out for delivery";
+  else if(act.some(function(x){return x.status==="Confirmed";}))st="Confirmed";
+  else st="New";
+  return Object.assign({},o,{status:st,subs:ss});
+}
 async function setStatus(o,status){
-  try{var ob={};ob[o.id]={status:status};await S.db.doc("orders/"+o.uid).update({orders:ob});toast("Marked "+status);}
+  /* The owner changes the status of the owner's own items. Items from other sellers are changed by those sellers. */
+  try{var b=S.db.batch(),ob={},all=S.subIdx[o.id]||[],mine=all.filter(function(x){return x.sellerId==="tusim";});
+    if(!all.length||all.length===mine.length){ob[o.id]={status:status};b.merge("orders/"+o.uid,{orders:ob});}
+    mine.forEach(function(x){b.update("suborders/"+x.id,{status:status,ts2:Date.now()});});
+    await b.commit();toast("Marked "+status);}
   catch(e){toast("Could not update. Try again.");}
 }
 async function deleteOrder(o){
@@ -605,9 +701,22 @@ function shopLoc(){var s=S.settings;if(s.lat==null||s.lat===""||s.lng==null||s.l
 function distKm(a,b){var R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 function myDist(){var sl=shopLoc();if(!sl||!S.coords)return null;return distKm(sl,S.coords);}
 function inArea(){var d=myDist(),r=num(S.settings.radius);if(d==null||!r)return true;return d<=r;}
-function totals(){var sub=subtotal(),d=myDist(),fa=num(S.settings.freeAbove);var free=fa>0&&sub>=fa;
-  var fee=free?0:num(S.settings.fee)+num(S.settings.perKm)*Math.ceil(d||0);var pack=sub>0?num(S.settings.packaging):0;
-  return {sub:sub,fee:fee,pack:pack,total:sub+fee+pack,free:free,dist:d};}
+function skey(p){return p.sellerId||"tusim";}
+function shopOf(id){
+  if(id==="tusim")return {id:id,name:S.settings.shopName||"Tusim",loc:shopLoc(),area:S.settings.area||""};
+  var sl=S.sellers[id]||{},la=Number(sl.lat),lo=Number(sl.lng);
+  return {id:id,name:sl.shopName||"Shop",loc:(sl.lat!==""&&sl.lat!=null&&sl.lng!==""&&sl.lng!=null&&isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null,area:sl.area||""};
+}
+function cartGroups(){var m={},o=[];cartLines().forEach(function(l){var k=skey(l.p);if(!m[k]){m[k]={shop:shopOf(k),lines:[],sub:0};o.push(m[k]);}m[k].lines.push(l);m[k].sub+=l.p.price*l.q;});return o;}
+function inArea(){var r=num(S.settings.radius);if(!r||!S.coords)return true;var gs=cartGroups();
+  if(!gs.length){var d=myDist();return d==null||d<=r;}
+  return gs.every(function(g){return !g.shop.loc||distKm(g.shop.loc,S.coords)<=r;});}
+function totals(){var gs=cartGroups(),sub=gs.reduce(function(a,g){return a+g.sub;},0),fa=num(S.settings.freeAbove);var free=fa>0&&sub>=fa;
+  var fee=0,dist=null;
+  gs.forEach(function(g){g.dist=(g.shop.loc&&S.coords)?distKm(g.shop.loc,S.coords):null;
+    g.fee=free?0:num(S.settings.fee)+num(S.settings.perKm)*Math.ceil(g.dist||0);fee+=g.fee;if(g.dist!=null&&(dist==null||g.dist>dist))dist=g.dist;});
+  var pack=sub>0?num(S.settings.packaging):0;
+  return {sub:sub,fee:fee,pack:pack,total:sub+fee+pack,free:free,dist:gs.length?dist:myDist(),groups:gs,shops:gs.length};}
 function coordsFromLink(u){var s=String(u||"");var m=s.match(/[?&](?:q|ll)=(-?\d+\.?\d*),(-?\d+\.?\d*)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null;}
 function deliveryLabel(){var s=S.settings,fa=num(s.freeAbove),parts=[];
   if(fa>0)parts.push("FREE delivery on "+rupee(fa)+"+");
@@ -702,7 +811,7 @@ function productCard(p){
   var out=p.inStock===false,q=S.cart[p.id];
   return h("div",{class:"card pc",onclick:function(){go("product",{pid:p.id});}},[
     h("div",{class:"pimg"},[tileEl(p),heartBtn(p),secOf(p)==="food"?h("span",{class:"vmpos"},[vegMark(p)]):null,out?h("span",{class:"soldtag",text:"Sold out"}):null]),
-    h("div",{class:"pb"},[h("b",{class:"pn",text:p.name}),h("span",{class:"small muted",text:p.cut||p.cat}),
+    h("div",{class:"pb"},[h("b",{class:"pn",text:p.name}),h("span",{class:"small muted",text:p.cut||p.cat}),soldBy(p)?h("span",{class:"small shopname",text:"by "+soldBy(p)}):null,
       h("div",{class:"foot"},[h("span",{class:"price",text:rupee(p.price)+(p.unit==="pc"?"":" / kg")}),
         out?null:(q?stepper(p):h("button",{class:"btn sm add",onclick:function(e){e.stopPropagation();setQty(p,p.step||1);}},["Add"]))])])]);
 }
@@ -743,6 +852,11 @@ function banner(){
       h("h2",{text:food?"Hot, fresh and packed to order":"Fresh and packed with care"}),
       h("p",{text:food?"Order now and eat it hot at your door.":"Vegetables, fruits, dairy, meat, fish and eggs. Order today."}),
       h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["See the menu"])])];
+  var custom=S.banners.filter(function(b){return b.on!==false&&(!b.section||b.section==="both"||b.section===(food?"food":"grocery"));});
+  if(custom.length)slides=custom.map(function(b,k){var ph=typeof b.photo==="string"&&b.photo.indexOf("data:image/")===0;
+    return slide("banner"+(ph?" ph":(k%3===1?" b2":k%3===2?" b3":"")),ph?"background-image:linear-gradient(90deg,rgba(6,12,40,.8),rgba(6,12,40,.2)),url("+b.photo+")":null,[
+      b.tag?h("small",{text:b.tag}):null,h("h2",{text:b.title||""}),b.sub?h("p",{text:b.sub}):null,
+      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},[b.btn||"Shop now"])]);});
   var track=h("div",{class:"btrack"},slides);
   var dots=h("div",{class:"bdots"},slides.map(function(_,k){return h("i",{class:k===0?"on":""});}));
   function cur(){return Math.round(track.scrollLeft/Math.max(1,track.clientWidth));}
@@ -836,7 +950,7 @@ function shopView(){
   var d=myDist();
   var sr=h("div",{class:food?"flist":"grid2",hidden:true});
   var q=h("input",{type:"text",class:"sbox",placeholder:food?"Search momos, rolls, chowmein":"Search vegetables, chicken, fish, eggs",autocomplete:"off","aria-label":"Search"});
-  var mine=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
+  var mine=Object.values(S.myOrders).map(liveOrder).sort(function(a,b){return b.ts-a.ts;});
   var closed=s.shopOpen===false?h("div",{class:"note",text:"We are closed right now. You can look at the menu. Orders open soon."}):null;
   var last=mine.length?h("div",{class:"card row sb"},[
       h("div",null,[h("b",{text:"Your last order "+mine[0].id}),h("div",{class:"small muted",text:when(mine[0].ts)+" · "+rupee(mine[0].total)+" · "+mine[0].status})]),
@@ -914,7 +1028,7 @@ function productView(){
         h("div",{class:"card"},[
           h("h3",{text:"About this item"}),
           h("p",{class:"muted",style:"margin:0",text:p.desc||"Fresh and packed on the day."}),
-          h("div",{class:"facts"},[fact("Freshness",p.shelf||"Cook within 24 hours"),fact("Category",p.cat)]),
+          h("div",{class:"facts"},[fact("Freshness",p.shelf||"Cook within 24 hours"),fact("Category",p.cat)].concat(soldBy(p)?[fact("Sold by",soldBy(p))]:[])),
           h("div",{class:"trust"},[h("span",{class:"tic"},[ic("check")]),h("div",null,[h("b",{text:"Check at the door"}),h("div",{class:"small muted",text:"Check your items before paying. Refuse a damaged or wrong item and you pay nothing for it."})])]),
           h("div",{class:"trust"},[h("span",{class:"tic"},[ic("help")]),h("div",null,[h("b",{text:"Problem later?"}),h("div",{class:"small muted",text:"Call or message the shop on WhatsApp from Account, Help and support, within 24 hours."})])])]),
         sim.length?h("div",{class:"sec"},[h("h2",{text:"Similar products"}),h("div",{class:"hscroll"},sim.map(productCard))]):null])]),
@@ -989,7 +1103,7 @@ function locBlock(ml){
 function billRows(t,total){
   return [
     h("div",{class:"line"},[h("span",{class:"muted",text:"Items total"}),h("span",{text:rupee(t.sub)})]),
-    h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery charge"+(t.dist!=null?" ("+t.dist.toFixed(1)+" km)":"")}),h("span",{text:t.fee?rupee(t.fee):"Free"})]),
+    h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery charge"+(t.shops>1?" ("+t.shops+" shops)":t.dist!=null?" ("+t.dist.toFixed(1)+" km)":"")}),h("span",{text:t.fee?rupee(t.fee):"Free"})]),
     t.pack?h("div",{class:"line"},[h("span",{class:"muted",text:"Packaging charge"}),h("span",{text:rupee(t.pack)})]):null,
     h("div",{class:"line"},[h("b",{text:total||"To pay"}),h("span",{class:"tot",text:rupee(t.total)})])];
 }
@@ -1010,7 +1124,7 @@ function cartView(){
       var inp=open?h("input",{type:"text",placeholder:"Note for this item",value:S.inotes[p.id]||"",oninput:function(e){S.inotes[p.id]=e.target.value;lsSet("mm_inotes",S.inotes);}}):null;
       return h("div",{class:"cline"},[
         h("div",{class:"row",style:"flex-wrap:nowrap;align-items:flex-start"},[tileEl(p,false,64),
-          h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:rupee(p.price)+" / "+(p.unit==="pc"?"pack":"kg")}),h("b",{text:rupee(p.price*l.q)})]),
+          h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:rupee(p.price)+" / "+(p.unit==="pc"?"pack":"kg")+(soldBy(p)?" · "+soldBy(p):"")}),h("b",{text:rupee(p.price*l.q)})]),
           h("div",{class:"stack",style:"justify-items:end"},[stepper(p),
             h("button",{class:"icon-btn","aria-label":"Remove "+p.name,onclick:function(){delete S.cart[p.id];saveCart();render();}},[ic("trash")])])]),
         inp||h("button",{class:"chip",onclick:function(){S.inoteOpen[p.id]=true;render();}},["Add note"])]);
@@ -1076,7 +1190,7 @@ function trackerEl(o){
   return h("ol",{class:"trk"},FLOW.map(function(s,k){return h("li",{class:k<i?"done":k===i?"now":"",text:s==="New"?"Placed":s==="Out for delivery"?"On the way":s});}));
 }
 function doneView(){
-  var o=S.last.o,n=waNumber(S.settings.wa);
+  var o=liveOrder(S.last.o),n=waNumber(S.settings.wa);
   return h("main",null,[
     h("div",{class:"hero"},[h("h1",{text:"Order placed"}),h("p",{text:"Order "+o.id+" · pay "+rupee(o.total)+" in cash on delivery."})]),
     h("div",{class:"card"},[trackerEl(o)]),
@@ -1097,12 +1211,15 @@ function orderCard(o,admin){
     h("div",{class:"items",text:o.items.map(function(i){return i.name+" × "+fmtQty(i,i.qty)+(i.note?" ("+i.note+")":"");}).join(", ")}),
     (o.fee||o.pack)?h("div",{class:"small muted",text:"Items "+rupee(o.subtotal)+" · Delivery "+(o.fee?rupee(o.fee):"Free")+(o.pack?" · Packaging "+rupee(o.pack):"")}):null,
     h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Total"}),h("span",{class:"tot",text:rupee(o.total)})])];
-  if(!admin)kids.push(trackerEl(o));
+  if(!admin){kids.push(trackerEl(o));
+    if((o.subs||[]).length>1)(o.subs).forEach(function(x){kids.push(h("div",{class:"fact"},[h("b",{text:x.shop}),h("span",{text:x.status==="New"?"Waiting for shop":x.status==="Confirmed"?"Preparing":x.status==="Out for delivery"?"On the way":x.status})]));});
+    (o.subs||[]).forEach(function(x){if(x.dname&&x.status!=="Delivered"&&x.status!=="Cancelled")kids.push(h("div",{class:"fact"},[h("b",{text:"Delivery partner"}),h("span",null,[x.dname+" · ",h("a",{href:"tel:"+x.dphone,text:"Call"})])]));});}
   if(admin){
     kids.push(h("div",{class:"fact"},[h("b",{text:o.who==="other"?"Deliver to":"Customer"}),h("span",{text:o.name+" · "+o.phone})]));
     if(o.who==="other"&&o.orderedBy)kids.push(h("div",{class:"fact"},[h("b",{text:"Ordered by"}),h("span",{text:o.orderedBy})]));
     kids.push(h("div",{class:"fact"},[h("b",{text:"Address"+(o.dist!=null?" · "+Number(o.dist).toFixed(1)+" km":"")}),h("span",{text:o.address+(o.landmark?" ("+o.landmark+")":"")})]));
     if(o.note)kids.push(h("div",{class:"fact"},[h("b",{text:"Note"}),h("span",{text:o.note})]));
+    (o.subs||[]).forEach(function(x){kids.push(h("div",{class:"fact"},[h("b",{text:x.shop}),h("span",{text:x.status+(x.dname?" · "+x.dname:"")+" · "+rupee(x.subtotal)})]));});
     kids.push(h("div",{class:"row"},[
       h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:mapUrl||mapsSearch(o.address)},[mapUrl?"Open customer pin":"Search address on map"]),
       h("a",{class:"btn ghost sm",href:"tel:"+o.phone},["Call"])]));
@@ -1113,7 +1230,7 @@ function orderCard(o,admin){
   return h("div",{class:"card order"},kids);
 }
 function ordersView(){
-  var list=Object.values(S.myOrders).sort(function(a,b){return b.ts-a.ts;});
+  var list=Object.values(S.myOrders).map(liveOrder).sort(function(a,b){return b.ts-a.ts;});
   return h("main",null,[h("h1",{text:"My orders"}),h("p",{class:"muted",style:"margin:-8px 0 0",text:"Track and manage your orders here."}),
     list.length?h("div",{class:"stack"},list.map(function(o){
       var kids=[orderCard(o,false)];
@@ -1126,7 +1243,8 @@ function ordersView(){
 }
 async function cancelOrder(o){
   try{
-    if(S.db&&S.uid){var ob={};ob[o.id]={status:"Cancelled",cancelledBy:"customer"};await S.db.doc("orders/"+S.uid).update({orders:ob});}
+    if(S.db&&S.uid){var b=S.db.batch(),ob={};ob[o.id]={status:"Cancelled",cancelledBy:"customer"};b.merge("orders/"+S.uid,{orders:ob});
+      (S.subIdx[o.id]||[]).forEach(function(x){b.update("suborders/"+x.id,{status:"Cancelled",ts2:Date.now()});});await b.commit();}
     else{S.myOrders[o.id].status="Cancelled";S.myOrders[o.id].cancelledBy="customer";lsSet("mm_orders",S.myOrders);render();}
     toast("Order cancelled");
   }catch(e){toast("Could not cancel. Call the shop.");}
@@ -1160,6 +1278,26 @@ async function deleteAccount(){
   ["mm_profile","mm_name","mm_cart","mm_orders","mm_addr","mm_loc","mm_coords","mm_area","mm_wish","mm_inotes","mm_locskip","mm_intro_day"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   S.profile=null;S.cart={};S.myOrders={};S.wish={};S.inotes={};S.coords=null;S.area="";S.locLink="";S.form={a:"",n:"",who:"me",rn:"",rp:""};S.stack=[];S.view="shop";render();
 }
+function notifSub(){
+  if(!("Notification" in window))return "Not supported on this phone";
+  if(Notification.permission==="granted"&&lsGet("mm_push",false))return "On. You will get offers and updates";
+  if(Notification.permission==="denied")return "Blocked. Allow it in site settings";
+  return "Tap to turn on offers and updates";
+}
+async function enableNotif(){
+  try{
+    if(!("Notification" in window)||!("serviceWorker" in navigator)||!window.firebase||!firebase.messaging||!firebase.messaging.isSupported()){toast("This phone or browser cannot show notifications.");return;}
+    if(!S.settings.vapid){toast("Notifications are not set up by the shop yet.");return;}
+    var perm=await Notification.requestPermission();
+    if(perm!=="granted"){toast("Notifications are off. Allow them in site settings to turn on.");render();return;}
+    var reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    await navigator.serviceWorker.ready;
+    var tok=await firebase.messaging().getToken({vapidKey:S.settings.vapid,serviceWorkerRegistration:reg});
+    if(!tok){toast("Could not turn on notifications. Try again.");return;}
+    await firebase.firestore().doc("tokens/"+S.uid).set({token:tok,name:(S.profile&&S.profile.name)||"",phone:(S.profile&&S.profile.phone)||"",ts:Date.now()});
+    lsSet("mm_push",true);toast("Notifications are on");render();
+  }catch(e){toast("Could not turn on notifications.");}
+}
 function meView(){
   var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
   var nOrders=Object.keys(S.myOrders).length,nWish=Object.keys(S.wish).length;
@@ -1173,6 +1311,7 @@ function meView(){
       h("button",{class:"card sq",onclick:function(){go("wish");}},[ic("heart"),h("b",{text:"Wishlist"}),h("small",{text:nWish?nWish+" saved":"None yet"})])]),
     h("div",{class:"mlist"},[
       row("pin","Delivery address",S.area||(S.form.a?S.form.a.slice(0,36):"Not set yet"),openAddress),
+      row("help","Notifications",notifSub(),enableNotif),
       row("help","Help and support","Call or WhatsApp the shop",openHelp)]),
     S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
     h("div",{class:"mlist"},[row("out","Log out","",function(){S.profile=null;lsSet("mm_profile",null);S.stack=[];S.view="shop";render();},true)]),
@@ -1181,27 +1320,6 @@ function meView(){
 }
 
 /* ---------- admin ---------- */
-function adminView(){
-  var tabs=[["orders","Orders"],["menu","Menu"],["settings","Shop settings"]];
-  var body=S.adminTab==="orders"?adminOrders():S.adminTab==="menu"?adminMenu():adminSettings();
-  return h("main",null,[h("h2",{text:"Admin"}),
-    h("div",{class:"chips"},tabs.map(function(t){return h("button",{class:"chip","aria-pressed":S.adminTab===t[0],onclick:function(){S.adminTab=t[0];render();}},[t[1]]);})),body]);
-}
-function adminOrders(){
-  var all=ordersFlat();
-  var open=all.filter(function(o){return o.status==="New"||o.status==="Confirmed"||o.status==="Out for delivery";});
-  var today=all.filter(function(o){return new Date(o.ts).toDateString()===new Date().toDateString()&&o.status!=="Cancelled";});
-  var rev=today.reduce(function(a,o){return a+o.total;},0);
-  var f=S.orderFilter;var shown=f==="Open"?open:f==="All"?all:all.filter(function(o){return o.status===f;});
-  return h("div",{class:"stack"},[
-    h("div",{class:"grid",style:"grid-template-columns:repeat(3,1fr)"},[
-      h("div",{class:"card"},[h("span",{class:"small muted",text:"New orders"}),h("span",{class:"tot",text:String(all.filter(function(o){return o.status==="New";}).length)})]),
-      h("div",{class:"card"},[h("span",{class:"small muted",text:"Today"}),h("span",{class:"tot",text:String(today.length)})]),
-      h("div",{class:"card"},[h("span",{class:"small muted",text:"Today to collect"}),h("span",{class:"tot",text:rupee(rev)})])]),
-    h("div",{class:"chips"},["Open","All"].concat(STATUSES).map(function(s){return h("button",{class:"chip","aria-pressed":f===s,onclick:function(){S.orderFilter=s;render();}},[s]);})),
-    !S.dbOk?h("div",{class:"note",text:"Live orders need the shop database. Open this app from your Claude account."}):null,
-    shown.length?h("div",{class:"stack"},shown.map(function(o){return orderCard(o,true);})):h("div",{class:"empty",text:"No orders here yet. New orders appear live."})]);
-}
 function compressPhoto(file){
   return new Promise(function(res,rej){
     var fr=new FileReader();
@@ -1235,16 +1353,16 @@ function adminProdRow(p){
   var inp=h("input",{type:"number",min:"1",value:String(p.price),"aria-label":"Price for "+p.name,style:"max-width:110px"});
   return h("div",{class:"card"},[
     h("div",{class:"row",style:"flex-wrap:nowrap"},[tileEl(p,false,56),
-      h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:(secOf(p)==="food"?"Fast Food · ":"Grocery · ")+p.cat+" · "+rupee(p.price)+(p.unit==="pc"?" per pack":" per kg")})]),
+      h("div",{style:"flex:1;min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:(p.sellerId&&p.sellerId!=="tusim"?soldBy(p)+" · ":"")+(secOf(p)==="food"?"Fast Food · ":"Grocery · ")+p.cat+" · "+rupee(p.price)+(p.unit==="pc"?" per pack":" per kg")})]),
       h("button",{class:"chip","aria-pressed":p.inStock!==false,onclick:function(){S.db.doc("products/"+p.id).update({inStock:p.inStock===false});}},[p.inStock===false?"Sold out":"In stock"])]),
     h("div",{class:"row"},[inp,
       h("button",{class:"btn soft sm",onclick:async function(){var v=Number(inp.value);if(!(v>0)){toast("Enter a valid price.");return;}
         try{await S.db.doc("products/"+p.id).update({price:v});toast("Price updated");}catch(e){toast("Could not save.");}}},["Save price"]),
       h("button",{class:"btn ghost sm",onclick:function(){openEditor(p);}},["Edit all details and photo"])])]);
 }
-function openEditor(p0){
+function openEditor(p0,secDef){
   var isNew=!p0;
-  var p=p0?Object.assign({},p0):{name:"",cat:"Chicken",price:"",unit:"kg",cut:"",desc:"",shelf:"Cook within 24 hours",inStock:true,photo:"",section:S.adminSec==="food"?"food":"grocery",veg:true};
+  var p=p0?Object.assign({},p0):{name:"",cat:"Chicken",price:"",unit:"kg",cut:"",desc:"",shelf:"Cook within 24 hours",inStock:true,photo:"",section:secDef||(S.adminSec==="food"?"food":"grocery"),veg:true};
   var photo=p.photo||"";
   var secSel=h("select",{id:"esec"},[h("option",{value:"grocery",text:"Tusim Grocery"}),h("option",{value:"food",text:"Tusim Fast Food"})]);secSel.value=secOf(p);
   var vegSel=h("select",{id:"evg"},[h("option",{value:"1",text:"Veg (green mark)"}),h("option",{value:"0",text:"Non-veg (red mark)"})]);vegSel.value=p.veg===false?"0":"1";
@@ -1288,6 +1406,8 @@ function openEditor(p0){
         if(!n||!(v>0)||!c){toast("Enter name, category and price.");return;}
         var id=isNew?(n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"item")+"-"+Date.now().toString(36):p0.id;
         var data={name:n,cat:c,price:v,unit:un.value,step:un.value==="pc"?1:0.5,cut:cu.value.trim(),desc:ds.value.trim(),shelf:sh.value.trim(),inStock:stk.value==="1",photo:photo,section:secSel.value,veg:vegSel.value==="1"};
+        if(window.MM_MODE==="seller"){data.sellerId=S.uid;data.shopName=(S.sellers[S.uid]||{}).shopName||"";}
+        else if(p0&&p0.sellerId){data.sellerId=p0.sellerId;data.shopName=p0.shopName||"";}
         try{await S.db.doc("products/"+id).set(data);sheet.remove();toast("Saved");}catch(e){toast("Could not save. Try a smaller photo.");}
       }},["Save"]),
       del,
@@ -1306,11 +1426,18 @@ async function loadStarter(){
   try{await Promise.all(STARTER.map(function(p){var d=Object.assign({inStock:true},p);delete d.id;return S.db.doc("products/"+p.id).set(d);}));toast("Starter menu loaded");}
   catch(e){toast("Could not load. Try again.");}
 }
+async function copyTokens(){
+  try{var snap=await firebase.firestore().collection("tokens").get();var t=snap.docs.map(function(d){return d.data().token;}).filter(Boolean);
+    if(!t.length){toast("No customer has turned on notifications yet.");return;}
+    try{await navigator.clipboard.writeText(t.join("\n"));toast(t.length+" tokens copied");}catch(e){window.prompt&&0;toast("Could not copy. "+t.length+" customers are subscribed.");}
+  }catch(e){toast("Could not read tokens. Update the Firebase rules.");}
+}
 function adminSettings(){
   var s0=S.settings;
   function numIn(id,v,ph){return h("input",{type:"number",id:id,min:"0",step:"any",inputmode:"decimal",value:String(num(v)),placeholder:ph||""});}
   var name=h("input",{type:"text",id:"sn",value:s0.shopName||"Tusim"});
   var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
+  var dpb=numIn("sdb",s0.dpBase),dpk=numIn("sdk",s0.dpPerKm);
   var fee=numIn("sf",s0.fee),perKm=numIn("spk",s0.perKm),fa=numIn("sfa",s0.freeAbove),pk=numIn("sp",s0.packaging),mo=numIn("sm",s0.minOrder),rad=numIn("sr",s0.radius);
   var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:s0.eta||""});
   var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:s0.stripTitle||""});
@@ -1327,6 +1454,7 @@ function adminSettings(){
   var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, mutton fresh from 8 AM",text:s0.notice||""});
   var bt=h("input",{type:"text",id:"sbt",placeholder:"Everyday groceries, delivered to your door",value:s0.bannerTitle||""});
   var bs=h("input",{type:"text",id:"sbs",placeholder:"Vegetables, fruits, meat, fish, eggs and more.",value:s0.bannerSub||""});
+  var vp=h("input",{type:"text",id:"svp",placeholder:"Paste the long key here",value:s0.vapid||"",autocapitalize:"off",autocomplete:"off"});
   var fbt=h("input",{type:"text",id:"sfbt",placeholder:"Hot food, ready fast",value:s0.foodBannerTitle||""});
   var fbs=h("input",{type:"text",id:"sfbs",placeholder:"Momos, rolls, chowmein and more, made when you order.",value:s0.foodBannerSub||""});
   var fphoto=s0.foodBannerPhoto||"";var fprev=h("div",{class:"small muted",text:fphoto?"Fast Food banner photo is set.":"No photo. A red banner is shown."});
@@ -1336,7 +1464,8 @@ function adminSettings(){
   var bf=h("input",{type:"file",id:"sbf",accept:"image/*"});
   bf.addEventListener("change",async function(){var f=bf.files&&bf.files[0];if(!f)return;try{bphoto=await compressPhoto(f);bprev.textContent="Banner photo ready. Tap Save settings.";}catch(e){toast("Could not read that photo.");}});
   return h("div",{class:"stack"},[
-    h("div",{class:"card"},[h("h3",{text:"Shop"}),
+    adminBanners(),
+    h("div",{class:"card"},[h("h3",{text:"App"}),
       h("label",{class:"f","for":"sn"},["Shop name",name]),
       h("label",{class:"f","for":"so"},["Shop status",open]),
       h("label",{class:"f","for":"sw"},["Shop phone and WhatsApp number",wa]),
@@ -1351,14 +1480,22 @@ function adminSettings(){
       h("label",{class:"f","for":"sr"},["Delivery area in km from the shop (0 for no limit)",rad]),
       h("b",{text:"Shop location"}),locSt,locBtn,
       h("div",{class:"row"},[h("label",{class:"f",style:"flex:1","for":"sla"},["Latitude",lat]),h("label",{class:"f",style:"flex:1","for":"slo"},["Longitude",lng])])]),
+    h("div",{class:"card"},[h("h3",{text:"Delivery partner pay"}),
+      h("label",{class:"f","for":"sdb"},["Base pay for each delivery in rupees",dpb]),
+      h("label",{class:"f","for":"sdk"},["Extra pay per km (shop to customer) in rupees",dpk]),
+      h("div",{class:"small muted",text:"Pay = base + per km x trip distance. It is shown to the delivery partner before they accept."})]),
     h("div",{class:"card"},[h("h3",{text:"Line below the banner"}),
       h("label",{class:"f","for":"sst"},["Big text (leave empty to use the delivery time above)",st]),
       h("label",{class:"f","for":"sss"},["Small text under it",ss])]),
-    h("div",{class:"card"},[h("h3",{text:"Home banner"}),
+    h("div",{class:"card"},[h("h3",{text:"Default Grocery banner (used when you add no banners above)"}),
       h("label",{class:"f","for":"sbt"},["Banner heading",bt]),h("label",{class:"f","for":"sbs"},["Banner line",bs]),
       h("label",{class:"f","for":"sbf"},["Banner photo (optional)",bf]),bprev,
       bphoto?h("button",{class:"btn ghost sm",onclick:function(){bphoto="";bprev.textContent="Photo removed. Tap Save settings.";}},["Remove photo"]):null]),
-    h("div",{class:"card"},[h("h3",{text:"Fast Food banner"}),
+    h("div",{class:"card"},[h("h3",{text:"Notifications"}),
+      h("label",{class:"f","for":"svp"},["Web push key (from Firebase, Cloud Messaging)",vp]),
+      h("button",{class:"btn soft sm",type:"button",onclick:copyTokens},["Copy all customer tokens"]),
+      h("div",{class:"small muted",text:"Customers who turned on notifications are saved. Use the tokens in Firebase, Messaging, Send test message."})]),
+    h("div",{class:"card"},[h("h3",{text:"Default Fast Food banner"}),
       h("label",{class:"f","for":"sfbt"},["Banner heading",fbt]),h("label",{class:"f","for":"sfbs"},["Banner line",fbs]),
       h("label",{class:"f","for":"sfbf"},["Banner photo (optional)",ff]),fprev,
       fphoto?h("button",{class:"btn ghost sm",onclick:function(){fphoto="";fprev.textContent="Photo removed. Tap Save settings.";}},["Remove photo"]):null]),
@@ -1367,7 +1504,7 @@ function adminSettings(){
       if((la||lo)&&!(isFinite(Number(la))&&isFinite(Number(lo))&&la!==""&&lo!=="")){toast("Enter a valid latitude and longitude, or leave both empty.");return;}
       try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:num(fee.value),perKm:num(perKm.value),freeAbove:num(fa.value),packaging:num(pk.value),minOrder:num(mo.value),radius:num(rad.value),
         lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),eta:eta.value.trim(),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",notice:nt.value.trim(),
-        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto,stripTitle:st.value.trim(),stripSub:ss.value.trim(),foodBannerTitle:fbt.value.trim(),foodBannerSub:fbs.value.trim(),foodBannerPhoto:fphoto});toast("Settings saved");}
+        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto,stripTitle:st.value.trim(),stripSub:ss.value.trim(),dpBase:num(dpb.value),dpPerKm:num(dpk.value),foodBannerTitle:fbt.value.trim(),foodBannerSub:fbs.value.trim(),foodBannerPhoto:fphoto,vapid:vp.value.trim()});toast("Settings saved");}
       catch(e){toast("Could not save. Try a smaller banner photo.");}}},["Save settings"])]);
 }
 
@@ -1381,6 +1518,8 @@ function render(){
   var shell=h("div",{class:"wrap"});
   if(!S.ready){root.appendChild(h("div",{class:"boot",role:"status","aria-label":"Loading"},[h("img",{src:"logo.png",alt:"Tusim"}),h("div",{class:"bar"},[h("i")])]));return;}
   if(S.setup){root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},[h("b",{text:"Setup not finished"}),h("span",{text:"Open public/config.js and paste your Firebase settings. The README explains how."})])]));return;}
+  if(window.MM_MODE==="seller"||window.MM_MODE==="delivery"){renderRole(root);return;}
+  document.body.classList.remove("role-seller","role-delivery");
   if(window.MM_MODE==="admin"&&S.profile&&!S.isAdmin){
     root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},!S.ready?[h("span",{text:"Loading"})]:[h("b",{text:"This page is for the shop owner only"}),h("span",{text:"This Google account is not the shop owner."}),h("button",{class:"btn",onclick:function(){firebase.auth().signOut();}},["Sign out"])])]));
     return;
@@ -1403,6 +1542,483 @@ function render(){
     root.appendChild(n);
   }
 }
+/* ===== shared helpers for seller, delivery partner and admin screens ===== */
+ICON.earn='<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>';
+ICON.store='<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9"/><path d="M5 12v8h14v-8"/>';
+ICON.box='<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
+ICON.people='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 5a3.2 3.2 0 010 6M18 14.8c1.9.7 3.2 2.4 3.6 5.2"/>';
+ICON.bike='<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5l3 8M10 8H8M13 12h-4"/>';
+function pad2(n){return n<10?"0"+n:""+n;}
+function dkey(ts){var d=new Date(ts);return "d"+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate());}
+var DAYN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MONN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dayStart(ts){var d=new Date(ts||Date.now());d.setHours(0,0,0,0);return d.getTime();}
+function isToday(ts){return dayStart(ts)===dayStart();}
+function buckets(mode){
+  var now=new Date(),out=[],i,a,b;
+  if(mode==="d"){for(i=6;i>=0;i--){a=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);out.push({label:DAYN[a.getDay()],from:a.getTime(),to:new Date(a.getFullYear(),a.getMonth(),a.getDate()+1).getTime()});}}
+  else if(mode==="w"){var dow=(now.getDay()+6)%7;for(i=7;i>=0;i--){a=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow-7*i);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+7);out.push({label:a.getDate()+" "+MONN[a.getMonth()],from:a.getTime(),to:b.getTime()});}}
+  else{for(i=5;i>=0;i--){a=new Date(now.getFullYear(),now.getMonth()-i,1);b=new Date(now.getFullYear(),now.getMonth()-i+1,1);out.push({label:MONN[a.getMonth()],from:a.getTime(),to:b.getTime()});}}
+  return out;
+}
+function seriesOf(items,tsf,valf,mode){
+  var bs=buckets(mode);bs.forEach(function(b){b.value=0;});
+  items.forEach(function(x){var t=tsf(x);for(var k=0;k<bs.length;k++){if(t>=bs[k].from&&t<bs[k].to){bs[k].value+=valf(x);break;}}});
+  return bs;
+}
+function shortNum(n){n=Math.round(n*10)/10;return n>=100000?(n/100000).toFixed(1)+"L":n>=1000?(n/1000).toFixed(1)+"k":String(n);}
+function barChart(data,fmt,label){
+  var NS="http://www.w3.org/2000/svg",W=320,H=172,pl=6,pr=6,pt=22,pb=26;
+  var max=Math.max.apply(null,data.map(function(d){return d.value;}).concat([1]));
+  var el=document.createElementNS(NS,"svg");el.setAttribute("viewBox","0 0 "+W+" "+H);el.setAttribute("class","chart");el.setAttribute("role","img");
+  el.setAttribute("aria-label",(label||"Chart")+": "+data.map(function(d){return d.label+" "+(fmt||shortNum)(d.value);}).join(", "));
+  function mk(n,a,t){var e=document.createElementNS(NS,n);Object.keys(a).forEach(function(k){e.setAttribute(k,a[k]);});if(t!=null)e.textContent=t;el.appendChild(e);return e;}
+  var bw=(W-pl-pr)/data.length;
+  data.forEach(function(d,i){
+    var bh=Math.round((H-pt-pb)*d.value/max),x=pl+i*bw+bw*.17,w=bw*.66;
+    if(bh>0)mk("rect",{x:x,y:H-pb-bh,width:w,height:bh,rx:4,"class":"bar"});
+    else mk("rect",{x:x,y:H-pb-2,width:w,height:2,rx:1,"class":"bar0"});
+    if(d.value>0)mk("text",{x:x+w/2,y:H-pb-bh-5,"text-anchor":"middle","class":"cv"},(fmt||shortNum)(d.value));
+    mk("text",{x:x+w/2,y:H-8,"text-anchor":"middle","class":"cl"},d.label);
+  });
+  mk("line",{x1:pl,x2:W-pr,y1:H-pb,y2:H-pb,"class":"cax"});
+  return el;
+}
+S.per={};
+function chartCard(title,key,items,tsf,valf,fmt,unit){
+  var mode=S.per[key]||"d";
+  var data=seriesOf(items,tsf,valf,mode),total=data.reduce(function(a,d){return a+d.value;},0);
+  var names={d:"Last 7 days",w:"Last 8 weeks",m:"Last 6 months"};
+  return h("div",{class:"card"},[
+    h("div",{class:"row sb"},[h("h3",{text:title}),h("span",{class:"small muted",text:names[mode]})]),
+    h("div",{class:"chips"},[["d","Daily"],["w","Weekly"],["m","Monthly"]].map(function(x){return h("button",{class:"chip",type:"button","aria-pressed":mode===x[0],onclick:function(){S.per[key]=x[0];render();}},[x[1]]);})),
+    barChart(data,fmt,title),
+    h("div",{class:"small muted",text:"Total: "+(fmt?fmt(total):shortNum(total))+(unit?" "+unit:"")})]);
+}
+function statBox(label,value,sub){return h("div",{class:"card stat"},[h("span",{class:"small muted",text:label}),h("span",{class:"tot",text:String(value)}),sub?h("span",{class:"small muted",text:sub}):null]);}
+function rupeeFmt(n){return "₹"+shortNum(Math.round(n));}
+function nOrd(n){return n+(n===1?" order":" orders");}
+function mapDir(p){return p&&p.lat!=null&&p.lng!=null?"https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng:"";}
+function ageOf(dob){var d=new Date(dob);if(isNaN(d))return null;var n=new Date();var a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a;}
+function getGps(cb){
+  if(!navigator.geolocation){cb(null);return;}
+  navigator.geolocation.getCurrentPosition(function(p){cb({lat:Math.round(p.coords.latitude*1e6)/1e6,lng:Math.round(p.coords.longitude*1e6)/1e6});},function(){cb(null);},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function roleTop(role){
+  return h("div",{class:"hd role-hd"},[h("div",{class:"hd-row"},[
+    h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),"Tusim",h("span",{class:"rtag",text:role==="seller"?"Seller":"Delivery Partner"})]),
+    h("div",{class:"sp"}),
+    h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Sign out",onclick:roleLogout},[ic("out")])])]);
+}
+function rtab(id,label,icon,badge){
+  return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.view=id;render();window.scrollTo(0,0);}},[svg(ICON[icon]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
+}
+function roleLogout(){try{firebase.auth().signOut();}catch(e){}S.authTab="login";S.uid=null;S.profile=null;S.sx={};S.dx={};S.subs=[];reindexSubs();render();}
+function roleEmail(role,phone){return phone+roleSuffix(role);}
+function authErr(e,role){
+  var c=e&&e.code||"";
+  if(c==="auth/operation-not-allowed")return "Email/password login is not turned on in Firebase yet. The owner must turn it on.";
+  if(c==="auth/email-already-in-use")return "This mobile number is already registered. Tap Login.";
+  if(c==="auth/weak-password")return "Password must be at least 6 characters.";
+  if(c==="auth/user-not-found"||c==="auth/wrong-password"||c==="auth/invalid-credential"||c==="auth/invalid-login-credentials")return "Wrong mobile number or password.";
+  if(c==="auth/too-many-requests")return "Too many tries. Wait a few minutes and try again.";
+  if(c==="auth/network-request-failed")return "No internet. Check your connection.";
+  return "Something went wrong. Try again.";
+}
+/* Login / register screen shared by seller and delivery partner. `complete` = signed in but profile missing. */
+function roleAuthView(role,complete){
+  var seller=role==="seller",mode=S.authTab||"login";if(complete)mode="register";
+  var err=h("div",{class:"err",role:"alert"});
+  var ph=h("input",{type:"tel",id:"rph",inputmode:"numeric",maxlength:"10",placeholder:"10 digit mobile number",value:complete?(S.profile&&S.profile.phone)||"":"",disabled:complete||null});
+  var pw=h("input",{type:"password",id:"rpw",autocomplete:mode==="login"?"current-password":"new-password",placeholder:"Password (min 6 characters)"});
+  var tabs=complete?null:h("div",{class:"segs"},[["login","Login"],["register","Register"]].map(function(x){return h("button",{class:"seg2","aria-pressed":mode===x[0],onclick:function(){S.authTab=x[0];render();}},[x[1]]);}));
+  var kids=[h("img",{class:"login-logo",src:"logo.png",alt:"Tusim"}),h("h1",{text:seller?"Tusim Seller":"Tusim Delivery Partner"}),
+    h("p",{class:"muted",text:mode==="login"?"Login with your mobile number and password.":(seller?"Register your shop to sell on Tusim.":"Register to deliver orders with Tusim.")}),tabs];
+  if(mode==="login"){
+    var b=h("button",{class:"btn block big",type:"button"},["Login"]);
+    b.addEventListener("click",function(){
+      var p=ph.value.replace(/\D/g,"");if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter your 10 digit mobile number.";return;}
+      if(pw.value.length<6){err.textContent="Enter your password.";return;}
+      err.textContent="";b.disabled=true;
+      firebase.auth().signInWithEmailAndPassword(roleEmail(role,p),pw.value).then(function(){b.disabled=false;}).catch(function(e){b.disabled=false;err.textContent=authErr(e,role);});
+    });
+    kids.push(h("label",{class:"f","for":"rph"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]),h("label",{class:"f","for":"rpw"},["Password",pw]),err,b);
+    return h("div",{class:"login"},[h("div",{class:"card"},kids)]);
+  }
+  /* register */
+  var f={lat:"",lng:""};
+  var locSt=h("div",{class:"small muted",text:"Not set yet."});
+  var area=h("input",{type:"text",id:"rar",placeholder:"Area, for example: Beltola, Guwahati"});
+  var locBtn=h("button",{class:"btn soft sm",type:"button"},[seller?"Use my shop location (GPS)":"Use my current location (GPS)"]);
+  locBtn.addEventListener("click",function(){locBtn.disabled=true;locSt.textContent="Finding location...";getGps(function(c){locBtn.disabled=false;if(!c){locSt.textContent="Could not get location. Allow location and try again.";return;}f.lat=c.lat;f.lng=c.lng;locSt.textContent="Location saved ("+c.lat.toFixed(4)+", "+c.lng.toFixed(4)+").";});});
+  var submit=h("button",{class:"btn block big",type:"button"},["Register"]);
+  var extra,read;
+  if(seller){
+    var shop=h("input",{type:"text",id:"rsh",placeholder:"Shop name"}),owner=h("input",{type:"text",id:"row",placeholder:"Owner name"}),addr=h("textarea",{id:"rad",placeholder:"Full shop address"});
+    extra=[h("label",{class:"f","for":"rsh"},["Shop name",shop]),h("label",{class:"f","for":"row"},["Owner name",owner]),h("label",{class:"f","for":"rad"},["Shop address",addr]),h("label",{class:"f","for":"rar"},["Area",area]),h("b",{text:"Shop location"}),locSt,locBtn];
+    read=function(){if(shop.value.trim().length<2)return "Enter the shop name.";if(owner.value.trim().length<2)return "Enter the owner name.";if(addr.value.trim().length<5)return "Enter the shop address.";if(f.lat==="")return "Tap Use my shop location while you are at the shop. Delivery partners need it to find you.";
+      return {pub:{shopName:shop.value.trim(),area:area.value.trim(),lat:f.lat,lng:f.lng,open:true,approved:false,ts:Date.now()},priv:{owner:owner.value.trim(),address:addr.value.trim(),shopName:shop.value.trim()}};};
+  }else{
+    var nm=h("input",{type:"text",id:"rnm",placeholder:"Your full name"}),dob=h("input",{type:"date",id:"rdb"}),photo="",pv=h("div",{class:"small muted",text:"No photo yet."});
+    var file=h("input",{type:"file",id:"rfl",accept:"image/*"});
+    file.addEventListener("change",async function(){var fl=file.files&&file.files[0];if(!fl)return;try{photo=await compressPhoto(fl);pv.textContent="Photo ready.";}catch(e){pv.textContent="Could not read that photo.";}});
+    var gender="",veh="";
+    function pick(get,set,opts){var row=h("div",{class:"chips"});function draw(){row.textContent="";opts.forEach(function(o){row.appendChild(h("button",{class:"chip",type:"button","aria-pressed":get()===o,onclick:function(){set(o);draw();}},[o]));});}draw();return row;}
+    extra=[h("label",{class:"f","for":"rnm"},["Full name",nm]),h("label",{class:"f","for":"rfl"},["Your photo",file]),pv,
+      h("b",{text:"Gender"}),pick(function(){return gender;},function(v){gender=v;},["Male","Female"]),
+      h("b",{text:"Which vehicle will you use?"}),pick(function(){return veh;},function(v){veh=v;},["Bike","Cycle"]),
+      h("label",{class:"f","for":"rdb"},["Date of birth",dob]),h("label",{class:"f","for":"rar"},["Your area",area]),h("b",{text:"Your location"}),locSt,locBtn];
+    read=function(){if(nm.value.trim().length<2)return "Enter your name.";if(!photo)return "Add your photo.";if(!gender)return "Choose Male or Female.";if(!veh)return "Choose Bike or Cycle.";
+      var a=ageOf(dob.value);if(a==null)return "Enter your date of birth.";if(a<18)return "You must be 18 or older.";if(f.lat==="")return "Tap Use my current location.";
+      return {pub:null,priv:{name:nm.value.trim(),photo:photo,gender:gender,vehicle:veh,dob:dob.value,area:area.value.trim(),lat:f.lat,lng:f.lng,approved:false,online:false,onlineSince:0,mins:{},ts:Date.now()}};};
+  }
+  submit.addEventListener("click",async function(){
+    var p=ph.value.replace(/\D/g,"");
+    if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter a valid 10 digit mobile number.";return;}
+    if(!complete&&pw.value.length<6){err.textContent="Password must be at least 6 characters.";return;}
+    var r=read();if(typeof r==="string"){err.textContent=r;return;}
+    err.textContent="";submit.disabled=true;
+    try{
+      var uid=S.uid;
+      if(!complete){var cred=await firebase.auth().createUserWithEmailAndPassword(roleEmail(role,p),pw.value);uid=cred.user.uid;}
+      if(seller){await S.db.doc("sellers/"+uid).set(r.pub);r.priv.phone=p;await S.db.doc("sellerp/"+uid).set(r.priv);}
+      else{r.priv.phone=p;await S.db.doc("dboys/"+uid).set(r.priv);}
+      toast("Registered. Waiting for Tusim approval.");window.scrollTo(0,0);
+    }catch(e){submit.disabled=false;err.textContent=authErr(e,role);}
+  });
+  kids.push(h("label",{class:"f","for":"rph"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]));
+  if(!complete)kids.push(h("label",{class:"f","for":"rpw"},["Create a password (you need it to login again)",pw]));
+  kids=kids.concat(extra);kids.push(err,submit);
+  return h("div",{class:"login"},[h("div",{class:"card"},kids)]);
+}
+
+/* ===== Seller app (#seller) ===== */
+function careBlock(){
+  var n=waNumber(S.settings.wa),raw=String(S.settings.wa||"").replace(/\D/g,"");
+  return h("div",{class:"card"},[h("h3",{text:"Tusim customer care"}),
+    raw?h("div",{class:"row"},[h("a",{class:"btn soft sm",href:"tel:"+raw},["Call"]),h("a",{class:"btn ghost sm",target:"_blank",rel:"noopener",href:"https://wa.me/"+n},["WhatsApp"])]):
+        h("div",{class:"small muted",text:"Contact number will appear here."})]);
+}
+async function subStatus(x,status){
+  try{await S.db.doc("suborders/"+x.id).update({status:status,ts2:Date.now()});toast(status==="Confirmed"?"Order accepted":status==="Out for delivery"?"Marked handed over":"Order "+status.toLowerCase());}
+  catch(e){toast("Could not update. Try again.");}
+}
+function confirmBtn(label,cls,fn){
+  var b=h("button",{class:"btn "+cls,type:"button",onclick:function(){if(b.getAttribute("data-s")!=="1"){b.setAttribute("data-s","1");b.textContent="Tap again to confirm";setTimeout(function(){if(b.isConnected){b.removeAttribute("data-s");b.textContent=label;}},4000);return;}fn();}},[label]);
+  return b;
+}
+function sellerHome(){
+  var sh=S.sellers[S.uid]||{},subs=S.subs,live=subs.filter(function(x){return x.status!=="Cancelled";});
+  var today=subs.filter(function(x){return isToday(x.ts);}),tl=today.filter(function(x){return x.status!=="Cancelled";});
+  var sales=tl.reduce(function(a,x){return a+num(x.subtotal);},0);
+  var del=today.filter(function(x){return x.status==="Delivered";}),delSum=del.reduce(function(a,x){return a+num(x.subtotal);},0);
+  var fresh=subs.filter(function(x){return x.status==="New";});
+  var open=sh.open!==false;
+  return h("main",null,[
+    sh.approved?null:h("div",{class:"note",text:"Waiting for Tusim approval. You can add your products now. Customers will see them after approval."}),
+    h("div",{class:"card row sb"},[h("div",null,[h("b",{text:(sh.shopName||"Your shop")}),h("div",{class:"small muted",text:open?"Open for orders":"Closed, customers cannot order"})]),
+      h("button",{class:"btn "+(open?"soft":"") +" sm",type:"button",onclick:function(){S.db.doc("sellers/"+S.uid).update({open:!open});}},[open?"Close shop":"Open shop"])]),
+    h("div",{class:"grid2 stats"},[statBox("Today's sales",rupee(sales),nOrd(tl.length)),statBox("Delivered today",rupee(delSum),nOrd(del.length)),
+      statBox("New orders",fresh.length,"waiting for you"),statBox("Cancelled today",today.filter(function(x){return x.status==="Cancelled";}).length)]),
+    fresh.length?h("div",{class:"sec"},[h("h2",{text:"New orders"})].concat(fresh.slice(0,3).map(sellerOrderCard),[h("button",{class:"btn soft block",onclick:function(){S.view="orders";S.sxf="New";render();}},["Open all orders"])])):
+      h("div",{class:"empty"},[h("b",{text:"No new orders right now"}),h("span",{text:"New orders appear here live."})]),
+    chartCard("Sales","sx-sales",live,function(x){return x.ts;},function(x){return num(x.subtotal);},rupeeFmt)]);
+}
+function sellerOrderCard(x){
+  var kids=[
+    h("div",{class:"row sb"},[h("b",{text:"Order #"+(x.short||x.orderId)}),statusPill(x.status==="Confirmed"?"Preparing":x.status)]),
+    h("div",{class:"small muted",text:when(x.ts)+" · Cash on delivery"}),
+    h("div",{class:"stack",style:"gap:4px"},(x.items||[]).map(function(i){return h("div",{class:"row sb",style:"flex-wrap:nowrap"},[h("span",{text:i.name+(i.note?" ("+i.note+")":"")}),h("b",{text:"× "+fmtQty(i,i.qty)})]);})),
+    x.note?h("div",{class:"fact"},[h("b",{text:"Customer note"}),h("span",{text:x.note})]):null,
+    h("div",{class:"row sb"},[h("span",{class:"muted small",text:"Your items total"}),h("span",{class:"tot",text:rupee(x.subtotal)})])];
+  if(x.dname&&x.status!=="Cancelled"&&x.status!=="Delivered")kids.push(h("div",{class:"fact"},[h("b",{text:"Delivery partner"}),h("span",null,[x.dname+" · ",h("a",{href:"tel:"+x.dphone,text:"Call"})])]));
+  else if(x.status==="Confirmed")kids.push(h("div",{class:"small muted",text:"Waiting for a delivery partner to accept."}));
+  var row=[];
+  if(x.status==="New"){row.push(h("button",{class:"btn",type:"button",onclick:function(){subStatus(x,"Confirmed");}},["Accept order"]));row.push(confirmBtn("Reject","ghost",function(){subStatus(x,"Cancelled");}));}
+  if(x.status==="Confirmed"){row.push(confirmBtn("Handed to delivery partner","",function(){subStatus(x,"Out for delivery");}));row.push(confirmBtn("Cancel","ghost",function(){subStatus(x,"Cancelled");}));}
+  if(row.length)kids.push(h("div",{class:"row"},row));
+  if(x.status==="Out for delivery")kids.push(h("div",{class:"ok",text:"Handed over. Delivery partner is on the way to the customer."}));
+  return h("div",{class:"card order"},kids);
+}
+function sellerOrders(){
+  var f=S.sxf||"New",all=S.subs.slice().sort(function(a,b){return b.ts-a.ts;});
+  var map={New:["New"],Preparing:["Confirmed"],"On the way":["Out for delivery"],Delivered:["Delivered"],Cancelled:["Cancelled"],All:null};
+  var shown=map[f]?all.filter(function(x){return map[f].indexOf(x.status)>=0;}):all;
+  return h("main",null,[h("h1",{text:"Orders"}),
+    h("div",{class:"chips"},Object.keys(map).map(function(k){var n=map[k]?all.filter(function(x){return map[k].indexOf(x.status)>=0;}).length:all.length;return h("button",{class:"chip","aria-pressed":f===k,onclick:function(){S.sxf=k;render();}},[k+(n?" ("+n+")":"")]);})),
+    shown.length?h("div",{class:"stack"},shown.map(sellerOrderCard)):h("div",{class:"empty",text:"No orders here yet."})]);
+}
+function sellerProducts(){
+  var sec=S.sxs||"grocery",mine=S.products.filter(function(p){return p.sellerId===S.uid;});
+  var list=mine.filter(function(p){return secOf(p)===sec;});
+  return h("main",null,[h("h1",{text:"My products"}),
+    h("div",{class:"segs"},[["grocery","Tusim Grocery"],["food","Tusim Fast Food"]].map(function(x){var n=mine.filter(function(p){return secOf(p)===x[0];}).length;return h("button",{class:"seg2","aria-pressed":sec===x[0],onclick:function(){S.sxs=x[0];render();}},[x[1]+" ("+n+")"]);})),
+    h("button",{class:"btn block big",onclick:function(){openEditor(null,sec);}},["+ Add "+(sec==="food"?"fast food item":"grocery item")]),
+    list.length?h("div",{class:"stack"},list.map(adminProdRow)):h("div",{class:"empty"},[h("b",{text:"Nothing here yet"}),h("span",{text:"Add your first item with a photo and price."})])]);
+}
+function sellerMe(){
+  var sh=S.sellers[S.uid]||{},pv=S.sx.priv||{};
+  function row(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b||"-"})]);}
+  var locSt=h("div",{class:"small muted",text:(sh.lat!==""&&sh.lat!=null)?"Shop location is saved.":"Shop location not set."});
+  var lb=h("button",{class:"btn soft sm",type:"button"},["Update shop location (GPS)"]);
+  lb.addEventListener("click",function(){lb.disabled=true;locSt.textContent="Finding location...";getGps(function(c){lb.disabled=false;if(!c){locSt.textContent="Could not get location. Allow location and try again.";return;}S.db.doc("sellers/"+S.uid).update({lat:c.lat,lng:c.lng}).then(function(){toast("Shop location updated");}).catch(function(){toast("Could not save.");});});});
+  return h("main",null,[h("h1",{text:"Account"}),
+    h("div",{class:"card"},[h("h3",{text:"Shop details"}),row("Shop name",sh.shopName),row("Owner",pv.owner),row("Mobile","+91 "+(pv.phone||S.profile.phone)),row("Address",pv.address),row("Area",sh.area),
+      row("Status",sh.approved?"Approved":"Waiting for approval"),locSt,lb]),
+    careBlock(),
+    h("button",{class:"btn ghost block",onclick:roleLogout},["Log out"])]);
+}
+
+/* ===== Delivery partner app (#delivery) ===== */
+function dpMins(day){var me=S.dx.me||{};var m=num((me.mins||{})[dkey(day)]);if(me.online&&me.onlineSince&&isToday(day)&&dayStart(me.onlineSince)===dayStart(day))m+=Math.min(720,Math.round((Date.now()-me.onlineSince)/60000));return m;}
+function hrsText(m){return Math.floor(m/60)+" h "+(m%60)+" min";}
+async function setOnline(on){
+  var me=S.dx.me;if(!me)return;
+  if(on&&!me.approved){toast("Tusim has not approved your account yet.");return;}
+  var upd={online:on};
+  if(on){upd.onlineSince=Date.now();}
+  else{var since=me.onlineSince||Date.now(),el=Math.min(720,Math.max(0,Math.round((Date.now()-since)/60000))),k=dkey(since),m=Object.assign({},me.mins||{});m[k]=num(m[k])+el;upd.mins=m;upd.onlineSince=0;}
+  try{await S.db.doc("dboys/"+S.uid).update(upd);toast(on?"You are online":"You are offline");}catch(e){toast("Could not update. Try again.");return;}
+  if(on)getGps(function(c){if(c)S.db.doc("dboys/"+S.uid).update({lat:c.lat,lng:c.lng}).catch(function(){});});
+}
+async function acceptOrder(x){
+  var me=S.dx.me;
+  try{var b=S.db.batch();b.update("suborders/"+x.id,{dboy:S.uid,dname:me.name,dphone:me.phone,ts2:Date.now()});b.update("drops/"+x.id,{dboy:S.uid});await b.commit();toast("Order accepted. Go to the shop.");}
+  catch(e){toast("Someone else took this order.");}
+}
+async function markDelivered(x){
+  try{await S.db.doc("suborders/"+x.id).update({status:"Delivered",ts2:Date.now()});toast("Delivered. Customer is notified.");}
+  catch(e){toast("Could not update. Try again.");}
+}
+function dpApproval(){var me=S.dx.me||{};return me.approved?null:h("div",{class:"note",text:"Your account is waiting for Tusim approval. You can go online after approval."});}
+function dpActiveCard(x){
+  var d=(S.dx.drops||{})[x.id]||{},out=x.status==="Out for delivery";
+  var pk=x.pickup?mapDir(x.pickup):"",dr=safeUrl(d.mapLink)||(d.lat!=null?mapDir(d):"");
+  var kids=[
+    h("div",{class:"row sb"},[h("b",{text:"Order #"+(x.short||x.orderId)}),h("span",{class:"pill "+(out?"good":"warn"),text:out?"Picked up":"Go to shop"})]),
+    h("div",{class:"stops"},[
+      h("div",{class:"stop p"},[h("span",{class:"dot"}),h("div",{style:"flex:1;min-width:0"},[h("small",{text:"PICKUP"}),h("b",{text:x.shop}),h("div",{class:"small muted",text:x.pickupArea||""}),
+        pk?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:pk},["Navigate to shop"]):null])]),
+      h("div",{class:"stop d"},[h("span",{class:"dot"}),h("div",{style:"flex:1;min-width:0"},[h("small",{text:"DROP"}),h("b",{text:d.name||"Customer"}),h("div",{class:"small",text:d.address||x.dropArea||""}),
+        h("div",{class:"row"},[dr?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:dr},["Navigate to customer"]):null,d.phone?h("a",{class:"btn ghost sm",href:"tel:"+d.phone},["Call"]):null])])])]),
+    h("div",{class:"grid2 stats"},[statBox("Collect cash",rupee(x.collect||0)),statBox("You earn",rupee(x.earn||0),x.dist!=null?x.dist+" km":"")]),
+    h("div",{class:"small muted",text:(x.items||[]).map(function(i){return i.name+" × "+fmtQty(i,i.qty);}).join(", ")})];
+  if(out)kids.push(confirmBtn("Delivered to customer","big block",function(){markDelivered(x);}));
+  else kids.push(h("div",{class:"note",text:"Reach the shop. The seller will confirm the handover, then the Delivered button appears."}));
+  return h("div",{class:"card order"},kids);
+}
+function dpRequestCard(x){
+  return h("div",{class:"card order"},[
+    h("div",{class:"row sb"},[h("b",{text:"New order request"}),h("span",{class:"pill acc",text:"Earn "+rupee(x.earn||0)})]),
+    h("div",{class:"stops"},[
+      h("div",{class:"stop p"},[h("span",{class:"dot"}),h("div",null,[h("small",{text:"PICKUP"}),h("b",{text:x.shop}),h("div",{class:"small muted",text:x.pickupArea||""})])]),
+      h("div",{class:"stop d"},[h("span",{class:"dot"}),h("div",null,[h("small",{text:"DROP"}),h("b",{text:x.dropArea||"Customer location"}),h("div",{class:"small muted",text:x.dist!=null?x.dist+" km trip":""})])])]),
+    h("div",{class:"small muted",text:(x.items||[]).length+" item(s) · Cash to collect "+rupee(x.collect||0)}),
+    h("button",{class:"btn big block",type:"button",onclick:function(){acceptOrder(x);}},["Accept order"])]);
+}
+function dpOrders(){
+  var me=S.dx.me||{},online=!!me.online;
+  var active=S.subs.filter(function(x){return x.status==="Confirmed"||x.status==="Out for delivery";}).sort(function(a,b){return a.ts-b.ts;});
+  var reqs=(S.dx.avail||[]).filter(function(x){return x.status==="Confirmed";});
+  if(me.lat!=null)reqs=reqs.slice().sort(function(a,b){return (a.pickup?distKm(me,a.pickup):99)-(b.pickup?distKm(me,b.pickup):99);});
+  return h("main",null,[dpApproval(),
+    h("div",{class:"card dp-online "+(online?"on":"")},[h("div",null,[h("b",{text:online?"You are online":"You are offline"}),h("div",{class:"small",text:online?"New orders will show up here.":"Go online to receive orders."})]),
+      h("button",{class:"sw"+(online?" on":""),type:"button",role:"switch","aria-checked":online,"aria-label":"Online or offline",onclick:function(){setOnline(!online);}},[h("i")])]),
+    active.length?h("div",{class:"sec"},[h("h2",{text:"Your deliveries"})].concat(active.map(dpActiveCard))):null,
+    online?(reqs.length?h("div",{class:"sec"},[h("h2",{text:"New requests"})].concat(reqs.map(dpRequestCard))):
+      (active.length?null:h("div",{class:"empty"},[h("b",{text:"Waiting for orders"}),h("span",{text:"Stay online. A request will appear when a shop is ready."})]))):
+      (active.length?null:h("div",{class:"empty"},[h("b",{text:"You are offline"}),h("span",{text:"Turn on the switch above to start."})]))]);
+}
+function dpEarn(){
+  var done=S.subs.filter(function(x){return x.status==="Delivered";});
+  var today=done.filter(function(x){return isToday(x.ts2||x.ts);});
+  var inc=today.reduce(function(a,x){return a+num(x.earn);},0),km=today.reduce(function(a,x){return a+num(x.dist);},0);
+  var m=S.per["dp-metric"]||"inc";
+  var cfg={inc:{t:"Income",v:function(x){return num(x.earn);},f:rupeeFmt},del:{t:"Deliveries",v:function(){return 1;},f:shortNum},km:{t:"Distance (km)",v:function(x){return num(x.dist);},f:function(n){return shortNum(n);}}}[m];
+  var totalAll=done.reduce(function(a,x){return a+num(x.earn);},0);
+  return h("main",null,[h("h1",{text:"Earnings"}),
+    h("div",{class:"grid2 stats"},[statBox("Today's deliveries",today.length),statBox("Today's income",rupee(inc)),statBox("Time online today",hrsText(dpMins(Date.now()))),statBox("Distance today",km.toFixed(1)+" km")]),
+    h("div",{class:"card row sb"},[h("span",{class:"muted",text:"All time income"}),h("span",{class:"tot",text:rupee(totalAll)})]),
+    h("div",{class:"chips"},[["inc","Income"],["del","Deliveries"],["km","Distance"]].map(function(k){return h("button",{class:"chip","aria-pressed":m===k[0],onclick:function(){S.per["dp-metric"]=k[0];render();}},[k[1]]);})),
+    chartCard(cfg.t,"dp-ch",done,function(x){return x.ts2||x.ts;},cfg.v,cfg.f)]);
+}
+function dpMe(){
+  var me=S.dx.me||{};
+  function row(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b||"-"})]);}
+  return h("main",null,[h("h1",{text:"Account"}),
+    h("div",{class:"card dp-id"},[me.photo?h("img",{class:"dp-photo",src:me.photo,alt:""}):null,h("div",null,[h("b",{text:me.name}),h("div",{class:"small muted",text:"+91 "+(me.phone||"")}),h("span",{class:"pill "+(me.approved?"good":"warn"),text:me.approved?"Approved":"Waiting for approval"})])]),
+    h("div",{class:"card"},[h("h3",{text:"My details"}),row("Gender",me.gender),row("Vehicle",me.vehicle),row("Date of birth",me.dob?new Date(me.dob).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""),row("Area",me.area),
+      row("Location",me.lat!=null?me.lat+", "+me.lng:"")]),
+    careBlock(),
+    h("button",{class:"btn ghost block",onclick:roleLogout},["Log out"])]);
+}
+
+/* ---------- role shell ---------- */
+function renderRole(root){
+  var role=window.MM_MODE;
+  document.body.classList.remove("food");
+  document.body.classList.toggle("role-seller",role==="seller");document.body.classList.toggle("role-delivery",role==="delivery");
+  var needAuth=!S.uid;document.body.classList.toggle("lg",needAuth);
+  if(needAuth){root.appendChild(h("div",{class:"wrap"},[roleAuthView(role,false)]));return;}
+  var loaded=role==="seller"?S.sx.loaded:S.dx.loaded;
+  if(!loaded){root.appendChild(h("div",{class:"boot",role:"status","aria-label":"Loading"},[h("img",{src:"logo.png",alt:"Tusim"}),h("div",{class:"bar"},[h("i")])]));return;}
+  var has=role==="seller"?!!S.sx.priv:!!S.dx.me;
+  if(!has){root.appendChild(h("div",{class:"wrap"},[roleAuthView(role,true),h("button",{class:"btn ghost block",style:"margin-top:12px",onclick:roleLogout},["Log out"])]));return;}
+  var views=role==="seller"?{home:sellerHome,orders:sellerOrders,products:sellerProducts,me:sellerMe}:{orders:dpOrders,earn:dpEarn,me:dpMe};
+  if(!views[S.view])S.view=role==="seller"?"home":"orders";
+  root.appendChild(roleTop(role));
+  root.appendChild(h("div",{class:"wrap rolebody"},[views[S.view]()]));
+  var newN=role==="seller"?S.subs.filter(function(x){return x.status==="New";}).length:0;
+  var reqN=role==="delivery"&&S.dx.me&&S.dx.me.online?(S.dx.avail||[]).filter(function(x){return x.status==="Confirmed";}).length:0;
+  var tabs=role==="seller"?[rtab("home","Home","shop"),rtab("orders","Orders","orders",newN),rtab("products","Products","store"),rtab("me","Account","me")]:
+    [rtab("orders","Orders","orders",reqN),rtab("earn","Earnings","earn"),rtab("me","Account","me")];
+  root.appendChild(h("div",{class:"tabs"},[h("div",{class:"wrap"},tabs)]));
+}
+
+/* ===== Admin: orders dashboard, sellers, delivery partners, banners ===== */
+function adminView(){
+  var pendS=Object.keys(S.sellers).filter(function(k){return !S.sellers[k].approved;}).length;
+  var pendD=S.ax.dboys.filter(function(d){return !d.approved;}).length;
+  var tabs=[["orders","Orders"],["sellers","Sellers"+(pendS?" ("+pendS+")":"")],["delivery","Delivery"+(pendD?" ("+pendD+")":"")],["menu","Menu"],["settings","App settings"]];
+  var t=S.adminTab;
+  var body=t==="orders"?adminOrders():t==="sellers"?adminSellers():t==="delivery"?adminDelivery():t==="menu"?adminMenu():adminSettings();
+  return h("main",null,[h("h2",{text:"Admin"}),
+    h("div",{class:"chips"},tabs.map(function(x){return h("button",{class:"chip","aria-pressed":t===x[0],onclick:function(){S.adminTab=x[0];S.ax.sel=null;render();}},[x[1]]);})),body]);
+}
+function adminOrders(){
+  var all=ordersFlat().map(liveOrder);
+  var open=all.filter(function(o){return o.status==="New"||o.status==="Confirmed"||o.status==="Out for delivery";});
+  var today=all.filter(function(o){return isToday(o.ts);}),tl=today.filter(function(o){return o.status!=="Cancelled";});
+  var rev=tl.reduce(function(a,o){return a+o.total;},0);
+  var f=S.orderFilter;var shown=f==="Open"?open:f==="All"?all:all.filter(function(o){return o.status===f;});
+  var m=S.per["ad-metric"]||"sales";
+  var live=all.filter(function(o){return o.status!=="Cancelled";});
+  return h("div",{class:"stack"},[
+    h("div",{class:"grid2 stats"},[
+      statBox("Orders today",today.length),statBox("Sales today",rupee(rev),"cash to collect"),
+      statBox("Delivered today",today.filter(function(o){return o.status==="Delivered";}).length),statBox("Cancelled today",today.filter(function(o){return o.status==="Cancelled";}).length),
+      statBox("In progress",open.length,"all open orders"),statBox("New, not accepted",all.filter(function(o){return o.status==="New";}).length)]),
+    h("div",{class:"chips"},[["sales","Sales"],["orders","Orders"]].map(function(k){return h("button",{class:"chip","aria-pressed":m===k[0],onclick:function(){S.per["ad-metric"]=k[0];render();}},[k[1]]);})),
+    m==="sales"?chartCard("Sales","ad-sales",live,function(o){return o.ts;},function(o){return o.total;},rupeeFmt):chartCard("Orders","ad-orders",live,function(o){return o.ts;},function(){return 1;},shortNum),
+    h("h3",{text:"Order list"}),
+    h("div",{class:"chips"},["Open","All"].concat(STATUSES).map(function(s){return h("button",{class:"chip","aria-pressed":f===s,onclick:function(){S.orderFilter=s;render();}},[s]);})),
+    !S.dbOk?h("div",{class:"note",text:"Live orders need the shop database. Open this app from your Claude account."}):null,
+    shown.length?h("div",{class:"stack"},shown.map(function(o){return orderCard(o,true);})):h("div",{class:"empty",text:"No orders here yet. New orders appear live."})]);
+}
+function backBtn(){return h("button",{class:"btn ghost sm",type:"button",onclick:function(){S.ax.sel=null;render();window.scrollTo(0,0);}},["← Back to list"]);}
+function setApproved(col,id,v){S.db.doc(col+"/"+id).update({approved:v}).then(function(){toast(v?"Approved":"Blocked");}).catch(function(){toast("Could not update.");});}
+function adminSellers(){
+  if(S.ax.sel)return adminSellerDetail(S.ax.sel);
+  var ids=Object.keys(S.sellers).sort(function(a,b){return (S.sellers[a].approved?1:0)-(S.sellers[b].approved?1:0)||(S.sellers[b].ts||0)-(S.sellers[a].ts||0);});
+  return h("div",{class:"stack"},[h("div",{class:"small muted",text:"Share this link with shops: "+location.origin+"/#seller"}),
+    ids.length?null:h("div",{class:"empty"},[h("b",{text:"No sellers yet"}),h("span",{text:"Send the seller link to shop owners. They register and wait for your approval."})])].concat(ids.map(function(id){
+      var sh=S.sellers[id],pv=S.ax.sellerp[id]||{},subs=S.subs.filter(function(x){return x.sellerId===id;});
+      var td=subs.filter(function(x){return isToday(x.ts)&&x.status!=="Cancelled";}).reduce(function(a,x){return a+num(x.subtotal);},0);
+      var np=S.products.filter(function(p){return p.sellerId===id;}).length;
+      return h("div",{class:"card"},[
+        h("div",{class:"row sb"},[h("b",{text:sh.shopName||"Shop"}),h("span",{class:"pill "+(sh.approved?"good":"warn"),text:sh.approved?"Approved":"Pending"})]),
+        h("div",{class:"small muted",text:(pv.owner||"")+(pv.phone?" · +91 "+pv.phone:"")+(sh.area?" · "+sh.area:"")}),
+        h("div",{class:"small",text:np+" products · Today "+rupee(td)}),
+        h("div",{class:"row"},[
+          sh.approved?confirmBtn("Block","ghost sm",function(){setApproved("sellers",id,false);}):h("button",{class:"btn sm",onclick:function(){setApproved("sellers",id,true);}},["Approve"]),
+          h("button",{class:"btn soft sm",onclick:function(){S.ax.sel=id;render();window.scrollTo(0,0);}},["Details"]),
+          pv.phone?h("a",{class:"btn ghost sm",href:"tel:"+pv.phone},["Call"]):null])]);
+    })));
+}
+function adminSellerDetail(id){
+  var sh=S.sellers[id]||{},pv=S.ax.sellerp[id]||{},subs=S.subs.filter(function(x){return x.sellerId===id;}),live=subs.filter(function(x){return x.status!=="Cancelled";});
+  var today=subs.filter(function(x){return isToday(x.ts);}),tl=today.filter(function(x){return x.status!=="Cancelled";});
+  var prods=S.products.filter(function(p){return p.sellerId===id;});
+  var total=live.reduce(function(a,x){return a+num(x.subtotal);},0);
+  function row(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b||"-"})]);}
+  return h("div",{class:"stack"},[backBtn(),
+    h("div",{class:"card"},[h("div",{class:"row sb"},[h("h3",{text:sh.shopName||"Shop"}),h("span",{class:"pill "+(sh.approved?"good":"warn"),text:sh.approved?"Approved":"Pending"})]),
+      row("Owner",pv.owner),row("Mobile",pv.phone?"+91 "+pv.phone:""),row("Address",pv.address),row("Area",sh.area),
+      sh.lat!=null&&sh.lat!==""?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:"https://www.google.com/maps?q="+sh.lat+","+sh.lng},["Open shop location"]):null]),
+    h("div",{class:"grid2 stats"},[statBox("Today's sales",rupee(tl.reduce(function(a,x){return a+num(x.subtotal);},0)),nOrd(tl.length)),statBox("All time sales",rupee(total),nOrd(live.length)),
+      statBox("Delivered",subs.filter(function(x){return x.status==="Delivered";}).length),statBox("Cancelled",subs.filter(function(x){return x.status==="Cancelled";}).length)]),
+    chartCard("Sales","ad-sel-"+id,live,function(x){return x.ts;},function(x){return num(x.subtotal);},rupeeFmt),
+    h("div",{class:"card"},[h("h3",{text:"Products listed ("+prods.length+")"})].concat(prods.length?prods.map(function(p){
+      return h("div",{class:"row sb",style:"flex-wrap:nowrap;padding:6px 0;border-top:1px solid var(--line)"},[h("div",{style:"min-width:0"},[h("b",{text:p.name}),h("div",{class:"small muted",text:(secOf(p)==="food"?"Fast Food":"Grocery")+" · "+p.cat+(p.inStock===false?" · Sold out":"")})]),h("b",{text:rupee(p.price)})]);}):[h("div",{class:"small muted",text:"No products yet."})]))]);
+}
+function adminDelivery(){
+  if(S.ax.sel)return adminDboyDetail(S.ax.sel);
+  var list=S.ax.dboys.slice().sort(function(a,b){return (a.approved?1:0)-(b.approved?1:0)||(b.ts||0)-(a.ts||0);});
+  return h("div",{class:"stack"},[h("div",{class:"small muted",text:"Share this link with delivery partners: "+location.origin+"/#delivery"}),
+    list.length?null:h("div",{class:"empty"},[h("b",{text:"No delivery partners yet"}),h("span",{text:"Send the delivery link. They register and wait for your approval."})])].concat(list.map(function(d){
+      var mine=S.subs.filter(function(x){return x.dboy===d.id&&x.status==="Delivered";});
+      return h("div",{class:"card"},[
+        h("div",{class:"row",style:"flex-wrap:nowrap"},[d.photo?h("img",{class:"dp-photo sm",src:d.photo,alt:""}):null,
+          h("div",{style:"flex:1;min-width:0"},[h("b",{text:d.name}),h("div",{class:"small muted",text:"+91 "+d.phone+" · "+d.vehicle+" · "+d.gender})]),
+          h("span",{class:"pill "+(d.approved?(d.online?"good":"acc"):"warn"),text:d.approved?(d.online?"Online":"Offline"):"Pending"})]),
+        h("div",{class:"small",text:mine.length+" deliveries · "+rupee(mine.reduce(function(a,x){return a+num(x.earn);},0))+" earned"}),
+        h("div",{class:"row"},[
+          d.approved?confirmBtn("Block","ghost sm",function(){setApproved("dboys",d.id,false);}):h("button",{class:"btn sm",onclick:function(){setApproved("dboys",d.id,true);}},["Approve"]),
+          h("button",{class:"btn soft sm",onclick:function(){S.ax.sel=d.id;render();window.scrollTo(0,0);}},["Details"]),
+          h("a",{class:"btn ghost sm",href:"tel:"+d.phone},["Call"])])]);
+    })));
+}
+function adminDboyDetail(id){
+  var d=S.ax.dboys.find(function(x){return x.id===id;})||{};
+  var done=S.subs.filter(function(x){return x.dboy===id&&x.status==="Delivered";});
+  var inc=done.reduce(function(a,x){return a+num(x.earn);},0),km=done.reduce(function(a,x){return a+num(x.dist);},0),far=done.reduce(function(a,x){return Math.max(a,num(x.dist));},0);
+  var mins=Object.keys(d.mins||{}).reduce(function(a,k){return a+num(d.mins[k]);},0);
+  var tdy=done.filter(function(x){return isToday(x.ts2||x.ts);});
+  var m=S.per["ad-dm"]||"del";
+  function row(a,b){return h("div",{class:"fact"},[h("b",{text:a}),h("span",{text:b||"-"})]);}
+  return h("div",{class:"stack"},[backBtn(),
+    h("div",{class:"card dp-id"},[d.photo?h("img",{class:"dp-photo",src:d.photo,alt:""}):null,h("div",null,[h("b",{text:d.name}),h("div",{class:"small muted",text:"+91 "+d.phone}),h("span",{class:"pill "+(d.approved?"good":"warn"),text:d.approved?"Approved":"Pending"})])]),
+    h("div",{class:"card"},[row("Gender",d.gender),row("Vehicle",d.vehicle),row("Date of birth",d.dob),row("Area",d.area),d.lat!=null?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:"https://www.google.com/maps?q="+d.lat+","+d.lng},["Open location"]):null]),
+    h("div",{class:"grid2 stats"},[statBox("Deliveries",done.length,"today "+tdy.length),statBox("Income",rupee(inc),"today "+rupee(tdy.reduce(function(a,x){return a+num(x.earn);},0))),
+      statBox("Total distance",km.toFixed(1)+" km"),statBox("Longest trip",far.toFixed(1)+" km"),statBox("Time worked",hrsText(mins))]),
+    h("div",{class:"chips"},[["del","Deliveries"],["inc","Income"],["km","Distance"]].map(function(k){return h("button",{class:"chip","aria-pressed":m===k[0],onclick:function(){S.per["ad-dm"]=k[0];render();}},[k[1]]);})),
+    chartCard(m==="del"?"Deliveries":m==="inc"?"Income":"Distance (km)","ad-d-"+id,done,function(x){return x.ts2||x.ts;},m==="del"?function(){return 1;}:m==="inc"?function(x){return num(x.earn);}:function(x){return num(x.dist);},m==="inc"?rupeeFmt:shortNum)]);
+}
+/* ---------- banners ---------- */
+function openBannerEditor(b0){
+  var isNew=!b0,b=Object.assign({tag:"",title:"",sub:"",btn:"Shop now",section:"both",photo:"",on:true},b0||{});
+  var photo=b.photo||"";
+  var tg=h("input",{type:"text",id:"bg1",value:b.tag||"",placeholder:"Small text above, e.g. Tusim Grocery"});
+  var ti=h("input",{type:"text",id:"bg2",value:b.title||"",placeholder:"Big heading"});
+  var su=h("input",{type:"text",id:"bg3",value:b.sub||"",placeholder:"One line under the heading"});
+  var bt=h("input",{type:"text",id:"bg4",value:b.btn||"Shop now"});
+  var se=h("select",{id:"bg5"},[h("option",{value:"both",text:"Both Grocery and Fast Food"}),h("option",{value:"grocery",text:"Only Tusim Grocery"}),h("option",{value:"food",text:"Only Tusim Fast Food"})]);se.value=b.section||"both";
+  var on=h("select",{id:"bg6"},[h("option",{value:"1",text:"Show"}),h("option",{value:"0",text:"Hide"})]);on.value=b.on===false?"0":"1";
+  var pv=h("div",{class:"small muted",text:photo?"Photo is set.":"No photo. A coloured banner is shown."});
+  var fl=h("input",{type:"file",id:"bg7",accept:"image/*"});
+  fl.addEventListener("change",async function(){var f=fl.files&&fl.files[0];if(!f)return;try{photo=await compressPhoto(f);pv.textContent="Photo ready. Tap Save.";}catch(e){toast("Could not read that photo.");}});
+  var sheet=h("div",{class:"sheet",role:"dialog","aria-label":"Banner",onclick:function(e){if(e.target===sheet)sheet.remove();}},[h("div",{class:"panel"},[
+    h("h2",{text:isNew?"Add banner":"Edit banner"}),
+    h("label",{class:"f","for":"bg1"},["Small text",tg]),h("label",{class:"f","for":"bg2"},["Heading",ti]),h("label",{class:"f","for":"bg3"},["Line",su]),h("label",{class:"f","for":"bg4"},["Button text",bt]),
+    h("label",{class:"f","for":"bg5"},["Show in",se]),h("label",{class:"f","for":"bg6"},["Status",on]),
+    h("label",{class:"f","for":"bg7"},["Photo (optional)",fl]),pv,
+    photo?h("button",{class:"btn ghost sm",onclick:function(){photo="";pv.textContent="Photo removed. Tap Save.";}},["Remove photo"]):null,
+    h("button",{class:"btn block",onclick:async function(){
+      if(ti.value.trim().length<2){toast("Enter a heading.");return;}
+      var id=isNew?"b"+Date.now().toString(36):b0.id;
+      var data={tag:tg.value.trim(),title:ti.value.trim(),sub:su.value.trim(),btn:bt.value.trim()||"Shop now",section:se.value,on:on.value==="1",photo:photo,order:isNew?Date.now():(b0.order||0),ts:isNew?Date.now():(b0.ts||0)};
+      try{await S.db.doc("banners/"+id).set(data);sheet.remove();toast("Banner saved");}catch(e){toast("Could not save. Try a smaller photo.");}}},["Save"]),
+    isNew?null:confirmBtn("Delete banner","ghost block",async function(){try{await S.db.doc("banners/"+b0.id).delete();sheet.remove();toast("Banner deleted");}catch(e){toast("Could not delete.");}}),
+    h("button",{class:"btn ghost block",onclick:function(){sheet.remove();}},["Cancel"])])]);
+  document.body.appendChild(sheet);
+}
+function moveBanner(b,dir){
+  var list=S.banners.slice(),i=list.findIndex(function(x){return x.id===b.id;}),j=i+dir;if(j<0||j>=list.length)return;
+  var a=list[i],c=list[j],oa=a.order||a.ts||i,oc=c.order||c.ts||j;
+  var bt=S.db.batch();bt.update("banners/"+a.id,{order:oc});bt.update("banners/"+c.id,{order:oa});bt.commit().catch(function(){toast("Could not move.");});
+}
+function adminBanners(){
+  return h("div",{class:"card"},[h("div",{class:"row sb"},[h("h3",{text:"Home banners"}),h("button",{class:"btn sm",type:"button",onclick:function(){openBannerEditor(null);}},["+ Add banner"])]),
+    h("div",{class:"small muted",text:S.banners.length?"These slide on the customer home. Change, hide, reorder or delete any banner.":"No custom banners yet, so the default banners are shown. Add your own and they replace the default ones."})].concat(S.banners.map(function(b,i){
+      var ph=typeof b.photo==="string"&&b.photo.indexOf("data:image/")===0;
+      return h("div",{class:"row",style:"flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"},[
+        h("div",{class:"bthumb"+(ph?" ph":""),style:ph?"background-image:url("+b.photo+")":null}),
+        h("div",{style:"flex:1;min-width:0"},[h("b",{text:b.title}),h("div",{class:"small muted",text:(b.section==="food"?"Fast Food":b.section==="grocery"?"Grocery":"Both")+(b.on===false?" · Hidden":"")})]),
+        h("div",{class:"stack",style:"gap:4px"},[
+          h("div",{class:"row",style:"gap:4px"},[h("button",{class:"chip",type:"button","aria-label":"Move up",disabled:i===0||null,onclick:function(){moveBanner(b,-1);}},["↑"]),h("button",{class:"chip",type:"button","aria-label":"Move down",disabled:i===S.banners.length-1||null,onclick:function(){moveBanner(b,1);}},["↓"])]),
+          h("button",{class:"btn soft sm",type:"button",onclick:function(){openBannerEditor(b);}},["Edit"])])]);
+    })));
+}
+
 boot();
 })();
 </script>
