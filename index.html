@@ -371,6 +371,7 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 .dp-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}.dp-photo.sm{width:44px;height:44px}
 .bthumb{width:56px;height:40px;border-radius:8px;background:linear-gradient(120deg,#0b5bd3,#0a1030);flex:none;background-size:cover;background-position:center}
 .shopname{color:var(--accent);font-weight:600}
+.btn.grow{flex:1}
 
 </style>
 
@@ -1223,9 +1224,6 @@ function orderCard(o,admin){
     kids.push(h("div",{class:"row"},[
       h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:mapUrl||mapsSearch(o.address)},[mapUrl?"Open customer pin":"Search address on map"]),
       h("a",{class:"btn ghost sm",href:"tel:"+o.phone},["Call"])]));
-    kids.push(h("div",{class:"statusbar"},STATUSES.map(function(s){return h("button",{class:"chip","aria-pressed":o.status===s,onclick:function(){if(o.status!==s)setStatus(o,s);}},[s]);})));
-    var del=h("button",{class:"btn ghost sm",onclick:function(){if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Tap again to delete";return;}deleteOrder(o);}},["Delete order"]);
-    kids.push(del);
   }
   return h("div",{class:"card order"},kids);
 }
@@ -1699,12 +1697,17 @@ function careBlock(){
         h("div",{class:"small muted",text:"Contact number will appear here."})]);
 }
 async function subStatus(x,status){
-  try{await S.db.doc("suborders/"+x.id).update({status:status,ts2:Date.now()});toast(status==="Confirmed"?"Order accepted":status==="Out for delivery"?"Marked handed over":"Order "+status.toLowerCase());}
+  try{await S.db.doc("suborders/"+x.id).update({status:status,ts2:Date.now()});toast(status==="Confirmed"?"Order accepted. Customer is notified.":"Order rejected");}
   catch(e){toast("Could not update. Try again.");}
 }
 function confirmBtn(label,cls,fn){
   var b=h("button",{class:"btn "+cls,type:"button",onclick:function(){if(b.getAttribute("data-s")!=="1"){b.setAttribute("data-s","1");b.textContent="Tap again to confirm";setTimeout(function(){if(b.isConnected){b.removeAttribute("data-s");b.textContent=label;}},4000);return;}fn();}},[label]);
   return b;
+}
+function shopSwitch(){
+  var sh=S.sellers[S.uid]||{},open=sh.open!==false;
+  return h("div",{class:"card dp-online "+(open?"on":"")},[h("div",null,[h("b",{text:open?"Shop is Open":"Shop is Closed"}),h("div",{class:"small",text:open?"Customers can order from you.":"Customers cannot see or order your items."})]),
+    h("button",{class:"sw"+(open?" on":""),type:"button",role:"switch","aria-checked":open,"aria-label":"Shop open or closed",onclick:function(){S.db.doc("sellers/"+S.uid).update({open:!open}).then(function(){toast(open?"Shop closed":"Shop opened");}).catch(function(){toast("Could not update.");});}},[h("i")])]);
 }
 function sellerHome(){
   var sh=S.sellers[S.uid]||{},subs=S.subs,live=subs.filter(function(x){return x.status!=="Cancelled";});
@@ -1715,8 +1718,7 @@ function sellerHome(){
   var open=sh.open!==false;
   return h("main",null,[
     sh.approved?null:h("div",{class:"note",text:"Waiting for Tusim approval. You can add your products now. Customers will see them after approval."}),
-    h("div",{class:"card row sb"},[h("div",null,[h("b",{text:(sh.shopName||"Your shop")}),h("div",{class:"small muted",text:open?"Open for orders":"Closed, customers cannot order"})]),
-      h("button",{class:"btn "+(open?"soft":"") +" sm",type:"button",onclick:function(){S.db.doc("sellers/"+S.uid).update({open:!open});}},[open?"Close shop":"Open shop"])]),
+    shopSwitch(),
     h("div",{class:"grid2 stats"},[statBox("Today's sales",rupee(sales),nOrd(tl.length)),statBox("Delivered today",rupee(delSum),nOrd(del.length)),
       statBox("New orders",fresh.length,"waiting for you"),statBox("Cancelled today",today.filter(function(x){return x.status==="Cancelled";}).length)]),
     fresh.length?h("div",{class:"sec"},[h("h2",{text:"New orders"})].concat(fresh.slice(0,3).map(sellerOrderCard),[h("button",{class:"btn soft block",onclick:function(){S.view="orders";S.sxf="New";render();}},["Open all orders"])])):
@@ -1734,16 +1736,16 @@ function sellerOrderCard(x){
   else if(x.status==="Confirmed")kids.push(h("div",{class:"small muted",text:"Waiting for a delivery partner to accept."}));
   var row=[];
   if(x.status==="New"){row.push(h("button",{class:"btn",type:"button",onclick:function(){subStatus(x,"Confirmed");}},["Accept order"]));row.push(confirmBtn("Reject","ghost",function(){subStatus(x,"Cancelled");}));}
-  if(x.status==="Confirmed"){row.push(confirmBtn("Handed to delivery partner","",function(){subStatus(x,"Out for delivery");}));row.push(confirmBtn("Cancel","ghost",function(){subStatus(x,"Cancelled");}));}
   if(row.length)kids.push(h("div",{class:"row"},row));
-  if(x.status==="Out for delivery")kids.push(h("div",{class:"ok",text:"Handed over. Delivery partner is on the way to the customer."}));
+  if(x.status==="Confirmed")kids.push(h("div",{class:"ok",text:"You accepted this order. The delivery partner will collect it from your shop."}));
+  if(x.status==="Out for delivery")kids.push(h("div",{class:"ok",text:"Delivery partner has picked it up."}));
   return h("div",{class:"card order"},kids);
 }
 function sellerOrders(){
   var f=S.sxf||"New",all=S.subs.slice().sort(function(a,b){return b.ts-a.ts;});
   var map={New:["New"],Preparing:["Confirmed"],"On the way":["Out for delivery"],Delivered:["Delivered"],Cancelled:["Cancelled"],All:null};
   var shown=map[f]?all.filter(function(x){return map[f].indexOf(x.status)>=0;}):all;
-  return h("main",null,[h("h1",{text:"Orders"}),
+  return h("main",null,[h("h1",{text:"Orders"}),shopSwitch(),
     h("div",{class:"chips"},Object.keys(map).map(function(k){var n=map[k]?all.filter(function(x){return map[k].indexOf(x.status)>=0;}).length:all.length;return h("button",{class:"chip","aria-pressed":f===k,onclick:function(){S.sxf=k;render();}},[k+(n?" ("+n+")":"")]);})),
     shown.length?h("div",{class:"stack"},shown.map(sellerOrderCard)):h("div",{class:"empty",text:"No orders here yet."})]);
 }
@@ -1785,16 +1787,20 @@ async function acceptOrder(x){
   try{var b=S.db.batch();b.update("suborders/"+x.id,{dboy:S.uid,dname:me.name,dphone:me.phone,ts2:Date.now()});b.update("drops/"+x.id,{dboy:S.uid});await b.commit();toast("Order accepted. Go to the shop.");}
   catch(e){toast("Someone else took this order.");}
 }
+async function markOut(x){
+  try{await S.db.doc("suborders/"+x.id).update({status:"Out for delivery",ts2:Date.now()});toast("Marked Out for delivery");}
+  catch(e){toast("Could not update. Try again.");}
+}
 async function markDelivered(x){
   try{await S.db.doc("suborders/"+x.id).update({status:"Delivered",ts2:Date.now()});toast("Delivered. Customer is notified.");}
   catch(e){toast("Could not update. Try again.");}
 }
 function dpApproval(){var me=S.dx.me||{};return me.approved?null:h("div",{class:"note",text:"Your account is waiting for Tusim approval. You can go online after approval."});}
 function dpActiveCard(x){
-  var d=(S.dx.drops||{})[x.id]||{},out=x.status==="Out for delivery";
+  var d=(S.dx.drops||{})[x.id]||{},out=x.status==="Out for delivery",accepted=x.status==="Confirmed"||out;
   var pk=x.pickup?mapDir(x.pickup):"",dr=safeUrl(d.mapLink)||(d.lat!=null?mapDir(d):"");
   var kids=[
-    h("div",{class:"row sb"},[h("b",{text:"Order #"+(x.short||x.orderId)}),h("span",{class:"pill "+(out?"good":"warn"),text:out?"Picked up":"Go to shop"})]),
+    h("div",{class:"row sb"},[h("b",{text:"Order #"+(x.short||x.orderId)}),h("span",{class:"pill "+(out?"good":"warn"),text:out?"Out for delivery":accepted?"Go to shop":"Shop not accepted yet"})]),
     h("div",{class:"stops"},[
       h("div",{class:"stop p"},[h("span",{class:"dot"}),h("div",{style:"flex:1;min-width:0"},[h("small",{text:"PICKUP"}),h("b",{text:x.shop}),h("div",{class:"small muted",text:x.pickupArea||""}),
         pk?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:pk},["Navigate to shop"]):null])]),
@@ -1802,8 +1808,11 @@ function dpActiveCard(x){
         h("div",{class:"row"},[dr?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:dr},["Navigate to customer"]):null,d.phone?h("a",{class:"btn ghost sm",href:"tel:"+d.phone},["Call"]):null])])])]),
     h("div",{class:"grid2 stats"},[statBox("Collect cash",rupee(x.collect||0)),statBox("You earn",rupee(x.earn||0),x.dist!=null?x.dist+" km":"")]),
     h("div",{class:"small muted",text:(x.items||[]).map(function(i){return i.name+" × "+fmtQty(i,i.qty);}).join(", ")})];
-  if(out)kids.push(confirmBtn("Delivered to customer","big block",function(){markDelivered(x);}));
-  else kids.push(h("div",{class:"note",text:"Reach the shop. The seller will confirm the handover, then the Delivered button appears."}));
+  if(!accepted)kids.push(h("div",{class:"note",text:"The shop has not accepted this order yet. Out for delivery opens after the shop accepts."}));
+  var outBtn=h("button",{class:"btn big grow",type:"button",disabled:(x.status!=="Confirmed")||null,onclick:function(){markOut(x);}},["Out for delivery"]);
+  var delBtn=confirmBtn("Delivered","big grow",function(){markDelivered(x);});
+  if(!out)delBtn.disabled=true;
+  kids.push(h("div",{class:"row",style:"flex-wrap:nowrap"},[outBtn,delBtn]));
   return h("div",{class:"card order"},kids);
 }
 function dpRequestCard(x){
@@ -1812,13 +1821,13 @@ function dpRequestCard(x){
     h("div",{class:"stops"},[
       h("div",{class:"stop p"},[h("span",{class:"dot"}),h("div",null,[h("small",{text:"PICKUP"}),h("b",{text:x.shop}),h("div",{class:"small muted",text:x.pickupArea||""})])]),
       h("div",{class:"stop d"},[h("span",{class:"dot"}),h("div",null,[h("small",{text:"DROP"}),h("b",{text:x.dropArea||"Customer location"}),h("div",{class:"small muted",text:x.dist!=null?x.dist+" km trip":""})])])]),
-    h("div",{class:"small muted",text:(x.items||[]).length+" item(s) · Cash to collect "+rupee(x.collect||0)}),
+    h("div",{class:"small muted",text:(x.items||[]).length+" item(s) · Cash to collect "+rupee(x.collect||0)+(x.status==="Confirmed"?" · Shop accepted":" · Waiting for shop")}),
     h("button",{class:"btn big block",type:"button",onclick:function(){acceptOrder(x);}},["Accept order"])]);
 }
 function dpOrders(){
   var me=S.dx.me||{},online=!!me.online;
-  var active=S.subs.filter(function(x){return x.status==="Confirmed"||x.status==="Out for delivery";}).sort(function(a,b){return a.ts-b.ts;});
-  var reqs=(S.dx.avail||[]).filter(function(x){return x.status==="Confirmed";});
+  var active=S.subs.filter(function(x){return x.status==="New"||x.status==="Confirmed"||x.status==="Out for delivery";}).sort(function(a,b){return a.ts-b.ts;});
+  var reqs=(S.dx.avail||[]).filter(function(x){return x.status==="New"||x.status==="Confirmed";});
   if(me.lat!=null)reqs=reqs.slice().sort(function(a,b){return (a.pickup?distKm(me,a.pickup):99)-(b.pickup?distKm(me,b.pickup):99);});
   return h("main",null,[dpApproval(),
     h("div",{class:"card dp-online "+(online?"on":"")},[h("div",null,[h("b",{text:online?"You are online":"You are offline"}),h("div",{class:"small",text:online?"New orders will show up here.":"Go online to receive orders."})]),
@@ -1868,7 +1877,7 @@ function renderRole(root){
   root.appendChild(roleTop(role));
   root.appendChild(h("div",{class:"wrap rolebody"},[views[S.view]()]));
   var newN=role==="seller"?S.subs.filter(function(x){return x.status==="New";}).length:0;
-  var reqN=role==="delivery"&&S.dx.me&&S.dx.me.online?(S.dx.avail||[]).filter(function(x){return x.status==="Confirmed";}).length:0;
+  var reqN=role==="delivery"&&S.dx.me&&S.dx.me.online?(S.dx.avail||[]).filter(function(x){return x.status==="New"||x.status==="Confirmed";}).length:0;
   var tabs=role==="seller"?[rtab("home","Home","shop"),rtab("orders","Orders","orders",newN),rtab("products","Products","store"),rtab("me","Account","me")]:
     [rtab("orders","Orders","orders",reqN),rtab("earn","Earnings","earn"),rtab("me","Account","me")];
   root.appendChild(h("div",{class:"tabs"},[h("div",{class:"wrap"},tabs)]));
@@ -1878,9 +1887,9 @@ function renderRole(root){
 function adminView(){
   var pendS=Object.keys(S.sellers).filter(function(k){return !S.sellers[k].approved;}).length;
   var pendD=S.ax.dboys.filter(function(d){return !d.approved;}).length;
-  var tabs=[["orders","Orders"],["sellers","Sellers"+(pendS?" ("+pendS+")":"")],["delivery","Delivery"+(pendD?" ("+pendD+")":"")],["menu","Menu"],["settings","App settings"]];
+  var tabs=[["orders","Orders"],["sellers","Sellers"+(pendS?" ("+pendS+")":"")],["delivery","Delivery"+(pendD?" ("+pendD+")":"")],["settings","App settings"]];
   var t=S.adminTab;
-  var body=t==="orders"?adminOrders():t==="sellers"?adminSellers():t==="delivery"?adminDelivery():t==="menu"?adminMenu():adminSettings();
+  var body=t==="orders"?adminOrders():t==="sellers"?adminSellers():t==="delivery"?adminDelivery():adminSettings();
   return h("main",null,[h("h2",{text:"Admin"}),
     h("div",{class:"chips"},tabs.map(function(x){return h("button",{class:"chip","aria-pressed":t===x[0],onclick:function(){S.adminTab=x[0];S.ax.sel=null;render();}},[x[1]]);})),body]);
 }
@@ -1889,7 +1898,7 @@ function adminOrders(){
   var open=all.filter(function(o){return o.status==="New"||o.status==="Confirmed"||o.status==="Out for delivery";});
   var today=all.filter(function(o){return isToday(o.ts);}),tl=today.filter(function(o){return o.status!=="Cancelled";});
   var rev=tl.reduce(function(a,o){return a+o.total;},0);
-  var f=S.orderFilter;var shown=f==="Open"?open:f==="All"?all:all.filter(function(o){return o.status===f;});
+  var shown=all;
   var m=S.per["ad-metric"]||"sales";
   var live=all.filter(function(o){return o.status!=="Cancelled";});
   return h("div",{class:"stack"},[
@@ -1899,8 +1908,7 @@ function adminOrders(){
       statBox("In progress",open.length,"all open orders"),statBox("New, not accepted",all.filter(function(o){return o.status==="New";}).length)]),
     h("div",{class:"chips"},[["sales","Sales"],["orders","Orders"]].map(function(k){return h("button",{class:"chip","aria-pressed":m===k[0],onclick:function(){S.per["ad-metric"]=k[0];render();}},[k[1]]);})),
     m==="sales"?chartCard("Sales","ad-sales",live,function(o){return o.ts;},function(o){return o.total;},rupeeFmt):chartCard("Orders","ad-orders",live,function(o){return o.ts;},function(){return 1;},shortNum),
-    h("h3",{text:"Order list"}),
-    h("div",{class:"chips"},["Open","All"].concat(STATUSES).map(function(s){return h("button",{class:"chip","aria-pressed":f===s,onclick:function(){S.orderFilter=s;render();}},[s]);})),
+    h("h3",{text:"All orders (newest first)"}),
     !S.dbOk?h("div",{class:"note",text:"Live orders need the shop database. Open this app from your Claude account."}):null,
     shown.length?h("div",{class:"stack"},shown.map(function(o){return orderCard(o,true);})):h("div",{class:"empty",text:"No orders here yet. New orders appear live."})]);
 }
