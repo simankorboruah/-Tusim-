@@ -547,6 +547,7 @@ function startSubs(){
     S.products=colList(snap).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
     S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();});
   sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();});
+  sub(S.db.doc("settings/announce"),function(d){S.ann=d.exists?d.data():null;showAnn();});
   sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});render();});
   sub(S.db.collection("banners"),function(snap){S.banners=colList(snap).sort(function(a,b){return (a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0);});render();});
   if(mode==="customer"){
@@ -574,8 +575,9 @@ function applyUser(user){
   if(!user){S.profile=null;S.uid=null;S.isAdmin=false;S.myOrders={};S.allOrdersDocs=[];S.subs=[];S.sx={};S.dx={};S.ready=true;render();return;}
   var mail=String(user.email||"").toLowerCase();
   if(mode==="seller"||mode==="delivery"){
-    if(user.isAnonymous||mail.indexOf(roleSuffix(mode))<0){S.uid=null;S.profile=null;S.ready=true;render();return;}
-    S.uid=user.uid;S.isAdmin=false;S.sx={};S.dx={};S.profile={name:"",phone:mail.split("@")[0].replace(/\D/g,"")};S.view="home";
+    if(user.isAnonymous){S.uid=null;S.profile=null;S.ready=true;render();return;}
+    var legacy=mail.indexOf(roleSuffix(mode))>0?mail.split("@")[0].replace(/\D/g,""):"";
+    S.uid=user.uid;S.isAdmin=false;S.sx={};S.dx={};S.profile={name:"",phone:legacy,email:mail};S.view="home";
     S.dbOk=true;S.ready=true;startSubs();render();return;
   }
   var google=!user.isAnonymous&&mail&&mail===String(window.ADMIN_EMAIL||"").toLowerCase();
@@ -676,6 +678,7 @@ var ICON={
  me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
  admin:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
  heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
+ bell:'<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
  pin:'<path d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
@@ -889,6 +892,18 @@ function gateView(){
     locBlock(ml),
     S.coords?h("button",{class:"btn big block",onclick:function(){render();}},["Continue"]):null,
     h("button",{class:"linkbtn",onclick:function(){lsSet("mm_locskip",1);render();}},["Skip for now, show me the menu"])]);
+}
+function notifGateOn(){
+  return window.MM_MODE==="customer"&&("Notification" in window)&&Notification.permission==="default"&&!lsGet("mm_notifskip",0)&&!!S.settings.vapid;
+}
+function notifGateView(){
+  var done=function(){lsSet("mm_notifskip",1);render();};
+  return h("main",{class:"gate"},[
+    h("div",{class:"rings"},[h("span",{class:"r3"}),h("span",{class:"r2"}),h("span",{class:"r1"},[ic("bell")])]),
+    h("h1",{text:"Get offers and order updates"}),
+    h("p",{class:"muted",text:"Allow notifications so we can tell you about offers and your order status."}),
+    h("button",{class:"btn big block",onclick:function(){lsSet("mm_notifskip",1);enableNotif().then(function(){render();});}},["Allow notifications"]),
+    h("button",{class:"linkbtn",onclick:done},["Not now"])]);
 }
 function modeSplash(id){
   var old=document.querySelector(".msp");if(old)old.remove();
@@ -1273,7 +1288,7 @@ async function deleteAccount(){
     var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
     if(cu){try{await cu.delete();}catch(e){try{await firebase.auth().signOut();}catch(e2){}}}
   }catch(e){}
-  ["mm_profile","mm_name","mm_cart","mm_orders","mm_addr","mm_loc","mm_coords","mm_area","mm_wish","mm_inotes","mm_locskip","mm_intro_day"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  ["mm_profile","mm_name","mm_cart","mm_orders","mm_addr","mm_loc","mm_coords","mm_area","mm_wish","mm_inotes","mm_locskip","mm_notifskip","mm_intro_day"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   S.profile=null;S.cart={};S.myOrders={};S.wish={};S.inotes={};S.coords=null;S.area="";S.locLink="";S.form={a:"",n:"",who:"me",rn:"",rp:""};S.stack=[];S.view="shop";render();
 }
 function notifSub(){
@@ -1288,13 +1303,37 @@ async function enableNotif(){
     if(!S.settings.vapid){toast("Notifications are not set up by the shop yet.");return;}
     var perm=await Notification.requestPermission();
     if(perm!=="granted"){toast("Notifications are off. Allow them in site settings to turn on.");render();return;}
-    var reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-    await navigator.serviceWorker.ready;
-    var tok=await firebase.messaging().getToken({vapidKey:S.settings.vapid,serviceWorkerRegistration:reg});
+    var vk=String(S.settings.vapid||"").replace(/\s+/g,"");
+    var tok="",e1=null;
+    try{
+      var reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js",{scope:"/firebase-cloud-messaging-push-scope"});
+      if(!reg.active){await new Promise(function(res){var sw=reg.installing||reg.waiting;if(!sw){res();return;}var t=setTimeout(res,8000);sw.addEventListener("statechange",function(){if(sw.state==="activated"){clearTimeout(t);res();}});});}
+      tok=await firebase.messaging().getToken({vapidKey:vk,serviceWorkerRegistration:reg});
+    }catch(x){e1=x;}
+    if(!tok){try{tok=await firebase.messaging().getToken({vapidKey:vk});}catch(x2){throw e1||x2;}}
     if(!tok){toast("Could not turn on notifications. Try again.");return;}
     await firebase.firestore().doc("tokens/"+S.uid).set({token:tok,name:(S.profile&&S.profile.name)||"",phone:(S.profile&&S.profile.phone)||"",ts:Date.now()});
     lsSet("mm_push",true);toast("Notifications are on");render();
-  }catch(e){toast("Could not turn on notifications.");}
+  }catch(e){
+    var c=String((e&&(e.code||e.message))||e);
+    var m=c.match(/messaging\/[a-z-]+/);var code=m?m[0]:c.slice(0,50);
+    var why=code.indexOf("token-subscribe-failed")>=0?"Shop side setup problem (Firebase key or API).":code.indexOf("permission-blocked")>=0?"Notifications are blocked in site settings.":code.indexOf("service-worker")>=0?"Close and open the app again.":code.indexOf("invalid")>=0?"The shop's notification key is not correct.":"Try again after some time.";
+    toast("Could not turn on notifications. "+why+" ["+code+"]");
+  }
+}
+function showAnn(){
+  try{
+    var a=S.ann;if(window.MM_MODE!=="customer"||!a||!a.id||!(a.title||a.text))return;
+    if(String(lsGet("mm_ann",""))===String(a.id))return;
+    if(Date.now()-(a.id||0)>7*86400000){lsSet("mm_ann",String(a.id));return;}
+    if(document.querySelector(".annsheet"))return;
+    lsSet("mm_ann",String(a.id));
+    var sh=h("div",{class:"sheet annsheet",role:"dialog","aria-label":"Message from the shop",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
+      h("h2",{text:a.title||(S.settings.shopName||"Tusim")}),
+      h("p",{text:a.text||""}),
+      h("button",{class:"btn big block",type:"button",onclick:function(){sh.remove();}},["OK"])])]);
+    document.body.appendChild(sh);
+  }catch(e){}
 }
 function meView(){
   var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
@@ -1529,6 +1568,7 @@ function render(){
     root.appendChild(h("div",{class:"top"},[h("div",{class:"wrap"},[h("div",{class:"brand"},[h("img",{class:"bmark",src:TIN_MARK,alt:""}),S.settings.shopName||"Tusim"]),h("div",{class:"sp"}),h("span",{class:"chip-user",text:S.profile.name})])]));
   }
   if(!isAdminPage&&!S.coords&&!lsGet("mm_locskip",0)&&(v==="shop")){root.appendChild(h("div",{class:"wrap"},[gateView()]));return;}
+  if(!isAdminPage&&v==="shop"&&notifGateOn()&&(S.coords||lsGet("mm_locskip",0))){root.appendChild(h("div",{class:"wrap"},[notifGateView()]));return;}
   var node=v==="shop"?shopView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
   var wide=(v==="shop"||v==="product");
   if(wide){root.appendChild(h("div",{class:"wrap"},[node]));}
@@ -1612,10 +1652,33 @@ function rtab(id,label,icon,badge){
 }
 function roleLogout(){try{firebase.auth().signOut();}catch(e){}S.authTab="login";S.uid=null;S.profile=null;S.sx={};S.dx={};S.subs=[];reindexSubs();render();}
 function roleEmail(role,phone){return phone+roleSuffix(role);}
+function loginEmail(role,v){v=String(v||"").trim().toLowerCase();return /^\d{10}$/.test(v)?roleEmail(role,v):v;}
+function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);}
+function openForgot(role){
+  var em=h("input",{type:"email",id:"fge",placeholder:"The email you registered with",autocomplete:"email",autocapitalize:"off"});
+  var msg=h("div",{class:"small",role:"status"}),err=h("div",{class:"err",role:"alert"});
+  var go=h("button",{class:"btn block",type:"button"},["Send reset link"]);
+  go.addEventListener("click",function(){
+    var v=em.value.trim().toLowerCase();err.textContent="";msg.textContent="";
+    if(!validEmail(v)){err.textContent="Enter the email address you used to register.";return;}
+    if(v.indexOf("@seller.tusim.app")>0||v.indexOf("@delivery.tusim.app")>0){err.textContent="Enter your real email address.";return;}
+    go.disabled=true;
+    firebase.auth().sendPasswordResetEmail(v).then(function(){go.disabled=false;msg.textContent="Done. If this email is registered, a link to set a new password has been sent. Check your Spam folder too.";}).catch(function(e){go.disabled=false;
+      err.textContent=(e&&e.code==="auth/invalid-email")?"That email address is not valid.":(e&&e.code==="auth/too-many-requests")?"Too many tries. Wait a few minutes.":"Could not send. Check your internet and try again.";});
+  });
+  var sheet=h("div",{class:"sheet",role:"dialog","aria-label":"Forgot password",onclick:function(e){if(e.target===sheet)sheet.remove();}},[h("div",{class:"panel"},[
+    h("h2",{text:"Forgot password"}),
+    h("p",{class:"muted",text:"Enter your email. We will send a link to set a new password."}),
+    h("label",{class:"f","for":"fge"},["Email",em]),err,msg,go,
+    h("div",{class:"small muted",text:"Registered only with a mobile number (old account)? Call Tusim customer care and they will help you."}),
+    h("button",{class:"btn ghost block",type:"button",onclick:function(){sheet.remove();}},["Close"])])]);
+  document.body.appendChild(sheet);
+}
 function authErr(e,role){
   var c=e&&e.code||"";
   if(c==="auth/operation-not-allowed")return "Email/password login is not turned on in Firebase yet. The owner must turn it on.";
-  if(c==="auth/email-already-in-use")return "This mobile number is already registered. Tap Login.";
+  if(c==="auth/email-already-in-use")return "This email is already registered. Tap Login, or use Forgot password.";
+  if(c==="auth/invalid-email")return "That email address is not valid.";
   if(c==="auth/weak-password")return "Password must be at least 6 characters.";
   if(c==="auth/user-not-found"||c==="auth/wrong-password"||c==="auth/invalid-credential"||c==="auth/invalid-login-credentials")return "Wrong mobile number or password.";
   if(c==="auth/too-many-requests")return "Too many tries. Wait a few minutes and try again.";
@@ -1626,20 +1689,23 @@ function authErr(e,role){
 function roleAuthView(role,complete){
   var seller=role==="seller",mode=S.authTab||"login";if(complete)mode="register";
   var err=h("div",{class:"err",role:"alert"});
-  var ph=h("input",{type:"tel",id:"rph",inputmode:"numeric",maxlength:"10",placeholder:"10 digit mobile number",value:complete?(S.profile&&S.profile.phone)||"":"",disabled:complete||null});
+  var ph=h("input",{type:"tel",id:"rph",inputmode:"numeric",maxlength:"10",placeholder:"10 digit mobile number",value:complete?(S.profile&&S.profile.phone)||"":""});
+  var lid=h("input",{type:"text",id:"rli",autocomplete:"username",autocapitalize:"off",placeholder:"Email or mobile number"});
+  var em=h("input",{type:"email",id:"rem",autocomplete:"email",autocapitalize:"off",placeholder:"Your email (used to login and reset password)"});
   var pw=h("input",{type:"password",id:"rpw",autocomplete:mode==="login"?"current-password":"new-password",placeholder:"Password (min 6 characters)"});
   var tabs=complete?null:h("div",{class:"segs"},[["login","Login"],["register","Register"]].map(function(x){return h("button",{class:"seg2","aria-pressed":mode===x[0],onclick:function(){S.authTab=x[0];render();}},[x[1]]);}));
   var kids=[h("img",{class:"login-logo",src:"logo.png",alt:"Tusim"}),h("h1",{text:seller?"Tusim Seller":"Tusim Delivery Partner"}),
-    h("p",{class:"muted",text:mode==="login"?"Login with your mobile number and password.":(seller?"Register your shop to sell on Tusim.":"Register to deliver orders with Tusim.")}),tabs];
+    h("p",{class:"muted",text:mode==="login"?"Login with your email and password.":(seller?"Register your shop to sell on Tusim.":"Register to deliver orders with Tusim.")}),tabs];
   if(mode==="login"){
     var b=h("button",{class:"btn block big",type:"button"},["Login"]);
     b.addEventListener("click",function(){
-      var p=ph.value.replace(/\D/g,"");if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter your 10 digit mobile number.";return;}
+      var id=lid.value.trim().toLowerCase();if(!(/^[6-9]\d{9}$/.test(id)||validEmail(id))){err.textContent="Enter your email or 10 digit mobile number.";return;}
       if(pw.value.length<6){err.textContent="Enter your password.";return;}
       err.textContent="";b.disabled=true;
-      firebase.auth().signInWithEmailAndPassword(roleEmail(role,p),pw.value).then(function(){b.disabled=false;}).catch(function(e){b.disabled=false;err.textContent=authErr(e,role);});
+      firebase.auth().signInWithEmailAndPassword(loginEmail(role,id),pw.value).then(function(){b.disabled=false;}).catch(function(e){b.disabled=false;err.textContent=authErr(e,role);});
     });
-    kids.push(h("label",{class:"f","for":"rph"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]),h("label",{class:"f","for":"rpw"},["Password",pw]),err,b);
+    kids.push(h("label",{class:"f","for":"rli"},["Email or mobile number",lid]),h("label",{class:"f","for":"rpw"},["Password",pw]),
+      h("button",{class:"linkbtn",type:"button",onclick:function(){openForgot(role);}},["Forgot password?"]),err,b);
     return h("div",{class:"login"},[h("div",{class:"card"},kids)]);
   }
   /* register */
@@ -1670,21 +1736,23 @@ function roleAuthView(role,complete){
       return {pub:null,priv:{name:nm.value.trim(),photo:photo,gender:gender,vehicle:veh,dob:dob.value,area:area.value.trim(),lat:f.lat,lng:f.lng,approved:false,online:false,onlineSince:0,mins:{},ts:Date.now()}};};
   }
   submit.addEventListener("click",async function(){
-    var p=ph.value.replace(/\D/g,"");
+    var p=ph.value.replace(/\D/g,""),mail=em.value.trim().toLowerCase();
+    if(!complete&&!validEmail(mail)){err.textContent="Enter your email address. You need it to reset your password.";return;}
     if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter a valid 10 digit mobile number.";return;}
     if(!complete&&pw.value.length<6){err.textContent="Password must be at least 6 characters.";return;}
     var r=read();if(typeof r==="string"){err.textContent=r;return;}
     err.textContent="";submit.disabled=true;
     try{
       var uid=S.uid;
-      if(!complete){var cred=await firebase.auth().createUserWithEmailAndPassword(roleEmail(role,p),pw.value);uid=cred.user.uid;}
+      if(!complete){var cred=await firebase.auth().createUserWithEmailAndPassword(mail,pw.value);uid=cred.user.uid;}
       if(seller){await S.db.doc("sellers/"+uid).set(r.pub);r.priv.phone=p;await S.db.doc("sellerp/"+uid).set(r.priv);}
       else{r.priv.phone=p;await S.db.doc("dboys/"+uid).set(r.priv);}
       toast("Registered. Waiting for Tusim approval.");window.scrollTo(0,0);
     }catch(e){submit.disabled=false;err.textContent=authErr(e,role);}
   });
+  if(!complete)kids.push(h("label",{class:"f","for":"rem"},["Email",em]));
   kids.push(h("label",{class:"f","for":"rph"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]));
-  if(!complete)kids.push(h("label",{class:"f","for":"rpw"},["Create a password (you need it to login again)",pw]));
+  if(!complete)kids.push(h("label",{class:"f","for":"rpw"},["Create a password (min 6 characters)",pw]));
   kids=kids.concat(extra);kids.push(err,submit);
   return h("div",{class:"login"},[h("div",{class:"card"},kids)]);
 }
@@ -1893,6 +1961,22 @@ function adminView(){
   return h("main",null,[h("h2",{text:"Admin"}),
     h("div",{class:"chips"},tabs.map(function(x){return h("button",{class:"chip","aria-pressed":t===x[0],onclick:function(){S.adminTab=x[0];S.ax.sel=null;render();}},[x[1]]);})),body]);
 }
+function announceCard(){
+  var t=h("input",{type:"text",id:"anT",maxlength:"60",placeholder:"Title, for example: Tusim Offer"});
+  var x=h("textarea",{id:"anX",maxlength:"200",placeholder:"Message, for example: Today momos 20% off. Order now!"});
+  var cur=S.ann&&(S.ann.title||S.ann.text)?h("div",{class:"small muted",text:"Last sent: "+(S.ann.title||"")+" "+(S.ann.text||"")}):null;
+  var b=h("button",{class:"btn block",type:"button"},["Send to all customers"]);
+  var armed=false;
+  b.addEventListener("click",function(){
+    if(!t.value.trim()&&!x.value.trim()){toast("Write a title or message first.");return;}
+    if(!armed){armed=true;b.textContent="Tap again to send to all customers";setTimeout(function(){armed=false;b.textContent="Send to all customers";},4000);return;}
+    b.disabled=true;
+    S.db.doc("settings/announce").set({id:Date.now(),title:t.value.trim(),text:x.value.trim(),ts:Date.now()}).then(function(){b.disabled=false;armed=false;b.textContent="Send to all customers";t.value="";x.value="";toast("Sent. Customers will see it when they open Tusim.");}).catch(function(){b.disabled=false;toast("Could not send. Check your internet.");});
+  });
+  return h("div",{class:"card"},[h("h3",{text:"Message to all customers"}),
+    h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),b,cur,
+    h("div",{class:"small muted",text:"Customers see this as a popup the next time they open Tusim. It stays for 7 days."})]);
+}
 function adminOrders(){
   var all=ordersFlat().map(liveOrder);
   var open=all.filter(function(o){return o.status==="New"||o.status==="Confirmed"||o.status==="Out for delivery";});
@@ -1902,6 +1986,7 @@ function adminOrders(){
   var m=S.per["ad-metric"]||"sales";
   var live=all.filter(function(o){return o.status!=="Cancelled";});
   return h("div",{class:"stack"},[
+    announceCard(),
     h("div",{class:"grid2 stats"},[
       statBox("Orders today",today.length),statBox("Sales today",rupee(rev),"cash to collect"),
       statBox("Delivered today",today.filter(function(o){return o.status==="Delivered";}).length),statBox("Cancelled today",today.filter(function(o){return o.status==="Cancelled";}).length),
