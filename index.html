@@ -8,7 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="preload" as="image" href="logo.png">
-<link rel="manifest" href="manifest.json">
+<script>(function(){var h=(location.hash||"").toLowerCase(),k=h==="#seller"?"seller":h==="#delivery"?"delivery":"";
+document.write('<link rel="manifest" href="'+(k?"manifest-"+k+".json":"manifest.json")+'">');
+if(k){document.title=k==="seller"?"Tusim Seller":"Tusim Delivery Partner";var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",k==="seller"?"#0f9d73":"#e8590c");}})();</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
