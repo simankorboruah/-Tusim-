@@ -703,6 +703,7 @@ var ICON={
  truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
  help:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
  out:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>',
  check:'<path d="M5 12l5 5 9-10"/>'
 };
@@ -1660,7 +1661,30 @@ function roleTop(role){
   return h("div",{class:"hd role-hd"},[h("div",{class:"hd-row"},[
     h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),"Tusim",h("span",{class:"rtag",text:role==="seller"?"Seller":"Delivery Partner"})]),
     h("div",{class:"sp"}),
+    h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff;margin-right:8px","aria-label":"Sound settings",onclick:openSoundSettings},[ic("gear")]),
     h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Sign out",onclick:roleLogout},[ic("out")])])]);
+}
+function sndPref(){var p=lsGet("mm_snd",null)||{};return {voice:p.voice!==0,beep:p.beep!==0,vib:p.vib!==0};}
+function openSoundSettings(){
+  var old=document.querySelector(".sndsheet");if(old)old.remove();
+  var p=sndPref();
+  function row(key,title,sub){
+    var b=h("button",{class:"sw"+(p[key]?" on":""),type:"button",role:"switch","aria-checked":p[key],"aria-label":title,onclick:function(){
+      p[key]=!p[key];var o={};["voice","beep","vib"].forEach(function(k){o[k]=p[k]?1:0;});lsSet("mm_snd",o);
+      b.classList.toggle("on",p[key]);b.setAttribute("aria-checked",p[key]);
+      if(p[key]&&key==="voice")speakAlert(window.MM_MODE==="seller"?"आपके पास एक ऑर्डर आया है":"आपके पास एक नया डिलीवरी ऑर्डर आया है");
+      if(p[key]&&key==="beep")beep();
+      if(p[key]&&key==="vib"){try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
+    }},[h("i")]);
+    return h("div",{class:"row sb",style:"align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"},[h("div",{style:"min-width:0"},[h("b",{text:title}),h("div",{class:"small muted",text:sub})]),b]);
+  }
+  var sh=h("div",{class:"sheet sndsheet",role:"dialog","aria-label":"Sound settings",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
+    h("h2",{text:"Sound settings"}),
+    row("voice","Voice","Speaks when a new order comes"),
+    row("beep","Beep sound","Short tone for a new order"),
+    row("vib","Vibration","Phone vibrates for a new order"),
+    h("button",{class:"btn ghost block",type:"button",style:"margin-top:12px",onclick:function(){sh.remove();}},["Close"])])]);
+  document.body.appendChild(sh);
 }
 function rtab(id,label,icon,badge){
   return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.view=id;render();window.scrollTo(0,0);}},[svg(ICON[icon]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
@@ -1969,9 +1993,11 @@ function fireAlert(n){
   var m=window.MM_MODE;
   var title=m==="seller"?"New order":"New delivery request";
   var body=n>1?n+" new orders have come.":"A new order has come.";
-  toast(title+": "+body);beep();
-  speakAlert(m==="seller"?"आपके पास एक ऑर्डर आया है":"आपके पास एक नया डिलीवरी ऑर्डर आया है");
-  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}
+  var sp=sndPref();
+  toast(title+": "+body);
+  if(sp.beep)beep();
+  if(sp.voice)speakAlert(m==="seller"?"आपके पास एक ऑर्डर आया है":"आपके पास एक नया डिलीवरी ऑर्डर आया है");
+  try{if(sp.vib&&navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}
   try{if("Notification" in window&&Notification.permission==="granted"&&navigator.serviceWorker){
     navigator.serviceWorker.getRegistration("/").then(function(r){if(r)r.showNotification("Tusim: "+title,{body:body,icon:"/icon-192.png",badge:"/icon-192.png",tag:"tusim-order",renotify:true,vibrate:[300,150,300]});}).catch(function(){});}}catch(e){}
 }
@@ -1988,10 +2014,11 @@ function checkAlerts(){
 }
 function alertCard(){
   if(!("Notification" in window))return null;
-  if(Notification.permission==="granted")return h("div",{class:"small muted",text:"Order alerts are on. Keep Tusim open in the background to get them."});
+  var testBtn=h("button",{class:"btn soft sm",type:"button",onclick:function(){beep();setTimeout(function(){speakAlert(window.MM_MODE==="seller"?"आपके पास एक ऑर्डर आया है":"आपके पास एक नया डिलीवरी ऑर्डर आया है");},900);}},["Test alert sound"]);
+  if(Notification.permission==="granted")return h("div",{class:"card"},[h("div",{class:"small muted",text:"Order alerts are on. Keep Tusim open in the background to get them."}),testBtn]);
   if(Notification.permission==="denied")return h("div",{class:"note",text:"Order alerts are blocked. Allow notifications for Tusim in your phone settings."});
   return h("div",{class:"card"},[h("b",{text:"Get an alert for every new order"}),h("div",{class:"small muted",text:"Phone notification and sound when an order comes."}),
-    h("button",{class:"btn soft sm",type:"button",onclick:function(){beep();Notification.requestPermission().then(function(){render();});}},["Turn on order alerts"])]);
+    h("div",{class:"row"},[h("button",{class:"btn soft sm",type:"button",onclick:function(){beep();Notification.requestPermission().then(function(){render();});}},["Turn on order alerts"]),testBtn])]);
 }
 function renderRole(root){
   var role=window.MM_MODE;
