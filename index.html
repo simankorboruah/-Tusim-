@@ -1959,11 +1959,18 @@ function beep(){
   try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var a=_al.ac||(_al.ac=new C());if(a.state==="suspended")a.resume();
     [0,.3,.6].forEach(function(t){var o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.18);});}catch(e){}
 }
+function speakAlert(text){
+  try{var ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return;ss.cancel();
+    for(var i=0;i<2;i++){var u=new SpeechSynthesisUtterance(text);u.lang="hi-IN";u.rate=0.95;u.volume=1;
+      var vs=ss.getVoices?ss.getVoices():[];for(var j=0;j<vs.length;j++){if(/^hi/i.test(vs[j].lang)){u.voice=vs[j];break;}}
+      setTimeout(function(x){return function(){ss.speak(x);};}(u),i*0);}}catch(e){}
+}
 function fireAlert(n){
   var m=window.MM_MODE;
   var title=m==="seller"?"New order":"New delivery request";
   var body=n>1?n+" new orders have come.":"A new order has come.";
   toast(title+": "+body);beep();
+  speakAlert(m==="seller"?"आपके पास एक ऑर्डर आया है":"आपके पास एक नया डिलीवरी ऑर्डर आया है");
   try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}
   try{if("Notification" in window&&Notification.permission==="granted"&&navigator.serviceWorker){
     navigator.serviceWorker.getRegistration("/").then(function(r){if(r)r.showNotification("Tusim: "+title,{body:body,icon:"/icon-192.png",badge:"/icon-192.png",tag:"tusim-order",renotify:true,vibrate:[300,150,300]});}).catch(function(){});}}catch(e){}
