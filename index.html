@@ -198,9 +198,11 @@ body.lg .phrow{background:#fff}
 .banner{border-radius:18px;padding:18px;color:#fff;display:grid;gap:6px;background:linear-gradient(135deg,#0b5bd3,#0a1030);background-size:cover;background-position:center;justify-items:start}
 .banner small{font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-size:11px}
 .banner h2{font-size:22px;max-width:18ch}.banner p{margin:0;opacity:.9;max-width:32ch}
-.strip{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.strip{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:14px;padding:12px}
+.strip b{color:var(--accent);font-weight:800;font-size:16px;line-height:1.25}
+.strip .small.muted{color:var(--ink);opacity:.8;font-weight:500}
 .strip.col{display:grid;gap:10px}
-.sic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.sic{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
 .meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .3s}
 .cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .cgrid.c3{grid-template-columns:repeat(3,1fr)}
@@ -1234,13 +1236,12 @@ function trackerEl(o){
   return h("ol",{class:"trk"},FLOW.map(function(s,k){return h("li",{class:k<i?"done":k===i?"now":"",text:s==="New"?"Placed":s==="Out for delivery"?"On the way":s});}));
 }
 function doneView(){
-  var o=liveOrder(S.last.o),n=waNumber(S.settings.wa);
+  var o=liveOrder(S.last.o);
   return h("main",null,[
     h("div",{class:"hero"},[h("h1",{text:"Order placed"}),h("p",{text:"Order "+o.id+" · pay "+rupee(o.total)+" in cash on delivery."})]),
     h("div",{class:"card"},[trackerEl(o)]),
     S.last.saved?h("div",{class:"ok",text:"The shop has your order. We will call you once before packing it."}):
-      h("div",{class:"note",text:"Your order is saved on this phone. Send it on WhatsApp so the shop receives it."}),
-    n?h("a",{class:"btn block",target:"_blank",rel:"noopener",href:waLink(o,n),style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Send order on WhatsApp"]):null,
+      h("div",{class:"note",text:"Your order is saved on this phone, but it has not reached the shop yet. Please check your internet and open My orders."}),
     h("button",{class:"btn ghost block",onclick:function(){S.stack=[];S.view="orders";render();}},["See my orders"]),
     h("button",{class:"btn ghost block",onclick:function(){S.stack=[];S.view="shop";render();}},["Back to home"])
   ]);
