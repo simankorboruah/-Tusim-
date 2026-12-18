@@ -164,6 +164,8 @@ body.lg .login input{background:#fff;color:#0a1030;border-color:#d5dcee}
 .phrow input{border:0;border-radius:0;min-height:44px}
 body.lg .phrow{background:#fff}
 .ctr{text-align:center}
+.legal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:14px 0 6px}.legal a{color:var(--muted);font-size:13px;text-decoration:underline}
+
 .btn.big{min-height:50px;font-size:16px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.grow{flex:1}
 .btn.gold{background:var(--gold);color:#3a2a00}
@@ -401,7 +403,7 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 
 </head>
 <body>
-<noscript><h1>Tusim Mart</h1><p>Tusim Mart delivers fresh grocery, vegetables, fruits, dairy, momos and fast food to your door. Please turn on JavaScript to order.</p></noscript>
+<noscript><h1>Tusim Mart</h1><p>Tusim Mart delivers fresh grocery, vegetables, fruits, dairy, momos and fast food to your door. Please turn on JavaScript to order.</p><p><a href="/about">About us</a> | <a href="/contact">Contact us</a> | <a href="/privacy">Privacy policy</a> | <a href="/terms">Terms</a></p></noscript>
 <div id="app"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1011,7 +1013,8 @@ function shopView(){
     s.notice?h("div",{class:"ok",text:s.notice}):null,
     last,
     cats.length?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
-    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))])
+    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))]),
+    legalLinks()
   ]);
   q.addEventListener("input",function(){
     var t=q.value.trim().toLowerCase();sr.textContent="";
@@ -1361,6 +1364,10 @@ function showAnn(){
     document.body.appendChild(sh);
   }catch(e){}
 }
+function legalLinks(){
+  var L=[["About us","/about"],["Contact us","/contact"],["Privacy policy","/privacy"],["Terms","/terms"]];
+  return h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});}));
+}
 function meView(){
   var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
   var nOrders=Object.keys(S.myOrders).length,nWish=Object.keys(S.wish).length;
@@ -1379,7 +1386,7 @@ function meView(){
     S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
     h("div",{class:"mlist"},[row("out","Log out","",function(){S.profile=null;lsSet("mm_profile",null);S.stack=[];S.view="shop";render();},true)]),
     h("div",{class:"ctr"},[del]),
-    h("p",{class:"muted small ctr",text:"Cash on delivery on every order."})]);
+    h("p",{class:"muted small ctr",text:"Cash on delivery on every order."}),legalLinks()]);
 }
 
 /* ---------- admin ---------- */
