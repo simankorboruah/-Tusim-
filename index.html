@@ -276,6 +276,8 @@ main{padding-bottom:12px}
 .bwrap{position:relative;min-width:0;max-width:100%}
 .btrack{min-width:0;max-width:100%;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:18px;scrollbar-width:none}
 .btrack::-webkit-scrollbar{display:none}
+.bslide.bimg{padding:0;min-height:0;aspect-ratio:2/1;cursor:pointer;background:var(--accent-soft);display:block}
+.bslide.bimg img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
 .bslide{flex:0 0 100%;max-width:100%;box-sizing:border-box;scroll-snap-align:start;min-width:0;min-height:168px;align-content:center}
 .banner.b2{background:linear-gradient(135deg,#0a8f6a,#0a3d5c)}
 .banner.b3{background:linear-gradient(135deg,#7a3bd1,#0a1030)}
@@ -735,7 +737,8 @@ function num(v){var n=Number(v);return isFinite(n)?n:0;}
 function shopLoc(){var s=S.settings;if(s.lat==null||s.lat===""||s.lng==null||s.lng==="")return null;var la=Number(s.lat),lo=Number(s.lng);return (isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null;}
 function distKm(a,b){var R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 function myDist(){var sl=shopLoc();if(!sl||!S.coords)return null;return distKm(sl,S.coords);}
-function inArea(){var d=myDist(),r=num(S.settings.radius);if(d==null||!r)return true;return d<=r;}
+function sv(k,sec){var st=S.settings;if((sec||S.mode)==="food"){var f=st["food"+k.charAt(0).toUpperCase()+k.slice(1)];if(f!==undefined&&f!==null)return f;}return st[k];}
+function cartSec(){var ls=cartLines();if(!ls.length)return S.mode;return ls.every(function(l){return secOf(l.p)==="food";})?"food":"grocery";}
 function skey(p){return p.sellerId||"tusim";}
 function shopOf(id){
   if(id==="tusim")return {id:id,name:S.settings.shopName||"Tusim",loc:shopLoc(),area:S.settings.area||""};
@@ -743,20 +746,20 @@ function shopOf(id){
   return {id:id,name:sl.shopName||"Shop",loc:(sl.lat!==""&&sl.lat!=null&&sl.lng!==""&&sl.lng!=null&&isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null,area:sl.area||""};
 }
 function cartGroups(){var m={},o=[];cartLines().forEach(function(l){var k=skey(l.p);if(!m[k]){m[k]={shop:shopOf(k),lines:[],sub:0};o.push(m[k]);}m[k].lines.push(l);m[k].sub+=l.p.price*l.q;});return o;}
-function inArea(){var r=num(S.settings.radius);if(!r||!S.coords)return true;var gs=cartGroups();
+function inArea(){var r=num(sv("radius",cartSec()));if(!r||!S.coords)return true;var gs=cartGroups();
   if(!gs.length){var d=myDist();return d==null||d<=r;}
   return gs.every(function(g){return !g.shop.loc||distKm(g.shop.loc,S.coords)<=r;});}
-function totals(){var gs=cartGroups(),sub=gs.reduce(function(a,g){return a+g.sub;},0),fa=num(S.settings.freeAbove);var free=fa>0&&sub>=fa;
+function totals(){var sc=cartSec(),gs=cartGroups(),sub=gs.reduce(function(a,g){return a+g.sub;},0),fa=num(sv("freeAbove",sc));var free=fa>0&&sub>=fa;
   var fee=0,dist=null;
   gs.forEach(function(g){g.dist=(g.shop.loc&&S.coords)?distKm(g.shop.loc,S.coords):null;
-    g.fee=free?0:num(S.settings.fee)+num(S.settings.perKm)*Math.ceil(g.dist||0);fee+=g.fee;if(g.dist!=null&&(dist==null||g.dist>dist))dist=g.dist;});
-  var pack=sub>0?num(S.settings.packaging):0;
+    g.fee=free?0:num(sv("fee",sc))+num(sv("perKm",sc))*Math.ceil(g.dist||0);fee+=g.fee;if(g.dist!=null&&(dist==null||g.dist>dist))dist=g.dist;});
+  var pack=sub>0?num(sv("packaging",sc)):0;
   return {sub:sub,fee:fee,pack:pack,total:sub+fee+pack,free:free,dist:gs.length?dist:myDist(),groups:gs,shops:gs.length};}
 function coordsFromLink(u){var s=String(u||"");var m=s.match(/[?&](?:q|ll)=(-?\d+\.?\d*),(-?\d+\.?\d*)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null;}
-function deliveryLabel(){var s=S.settings,fa=num(s.freeAbove),parts=[];
+function deliveryLabel(sec){var fa=num(sv("freeAbove",sec)),fe=num(sv("fee",sec)),pk=num(sv("perKm",sec)),parts=[];
   if(fa>0)parts.push("FREE delivery on "+rupee(fa)+"+");
-  else if(num(s.fee)+num(s.perKm)===0)parts.push("Free delivery");
-  else parts.push(num(s.perKm)>0?"Delivery by distance":"Delivery "+rupee(num(s.fee)));
+  else if(fe+pk===0)parts.push("Free delivery");
+  else parts.push(pk>0?"Delivery by distance":"Delivery "+rupee(fe));
   return parts.join(" ");}
 function go(v,x){S.stack.push({v:S.view,pid:S.pid,cat:S.cat});if(x)Object.assign(S,x);S.view=v;try{history.pushState({t:1},"");}catch(e){}render();window.scrollTo(0,0);}
 function back(){var p=S.stack.pop();if(p){S.view=p.v;S.pid=p.pid;S.cat=p.cat;}else S.view="shop";render();window.scrollTo(0,0);}
@@ -869,28 +872,25 @@ function openSheet(kids){
 
 /* ---------- home ---------- */
 function banner(){
-  var s=S.settings,food=S.mode==="food",bphoto=food?s.foodBannerPhoto:s.bannerPhoto,bg=typeof bphoto==="string"&&bphoto.indexOf("data:image/")===0,fa=num(s.freeAbove);
+  var food=S.mode==="food";
   function slide(cls,style,kids){return h("div",{class:"bslide "+cls,style:style||null},kids);}
-  var slides=[
-    slide("banner"+(bg?" ph":""),bg?"background-image:linear-gradient(90deg,rgba(6,12,40,.8),rgba(6,12,40,.2)),url("+bphoto+")":null,[
-      h("small",{text:food?"Tusim Fast Food":"Tusim Grocery"}),
-      h("h2",{text:food?(s.foodBannerTitle||"Hot food, ready fast"):(s.bannerTitle||"Everyday groceries, delivered to your door")}),
-      h("p",{text:food?(s.foodBannerSub||"Momos, rolls, chowmein and more, made when you order."):(s.bannerSub||"Vegetables, fruits, meat, fish, eggs and more.")}),
-      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Shop now"])]),
-    slide("banner b2",null,[
-      h("small",{text:"Delivery"}),
-      h("h2",{text:fa>0?"Free delivery on "+rupee(fa)+" and above":"Fast delivery to your door"}),
-      h("p",{text:"Pay cash when your order arrives. Check it at the door."}),
-      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["Order now"])]),
-    slide("banner b3",null,[
-      h("small",{text:"Why Tusim"}),
-      h("h2",{text:food?"Hot, fresh and packed to order":"Fresh and packed with care"}),
-      h("p",{text:food?"Order now and eat it hot at your door.":"Vegetables, fruits, dairy, meat, fish and eggs. Order today."}),
-      h("button",{class:"btn sm gold",onclick:function(){go("cats");}},["See the menu"])])];
+  function imgSlide(src,alt){
+    var im=h("img",{src:src,alt:alt,draggable:"false"});
+    return h("div",{class:"bslide bimg",role:"link",tabindex:"0",onclick:function(){go("cats");},onkeydown:function(e){if(e.key==="Enter")go("cats");}},[im]);
+  }
+  var slides=food?[
+    imgSlide("/bn-food-1.jpg","Tusim Fast Food. Hot food, delivered fast."),
+    imgSlide("/bn-food-2.jpg","Tusim Fast Food. Momos, rolls and much more, made when you order.")
+  ]:[
+    imgSlide("/bn-grocery-1.jpg","Tusim Grocery. Fresh groceries delivered to your door."),
+    imgSlide("/bn-grocery-2.jpg","Tusim. Fast and reliable delivery to your door.")
+  ];
   var custom=S.banners.filter(function(b){return b.on!==false&&(!b.section||b.section==="both"||b.section===(food?"food":"grocery"));});
   if(custom.length)slides=custom.map(function(b,k){var ph=typeof b.photo==="string"&&b.photo.indexOf("data:image/")===0;
+    var hasText=!!((b.tag||"").trim()||(b.title||"").trim()||(b.sub||"").trim());
+    if(ph&&!hasText)return imgSlide(b.photo,"Tusim offer");
     return slide("banner"+(ph?" ph":(k%3===1?" b2":k%3===2?" b3":"")),ph?"background-image:linear-gradient(90deg,rgba(6,12,40,.8),rgba(6,12,40,.2)),url("+b.photo+")":null,[
-      b.tag?h("small",{text:b.tag}):null,h("h2",{text:b.title||""}),b.sub?h("p",{text:b.sub}):null,
+      b.tag?h("small",{text:b.tag}):null,b.title?h("h2",{text:b.title}):null,b.sub?h("p",{text:b.sub}):null,
       h("button",{class:"btn sm gold",onclick:function(){go("cats");}},[b.btn||"Shop now"])]);});
   var track=h("div",{class:"btrack"},slides);
   var dots=h("div",{class:"bdots"},slides.map(function(_,k){return h("i",{class:k===0?"on":""});}));
@@ -902,9 +902,8 @@ function banner(){
   return h("div",{class:"bwrap"},[track,dots]);
 }
 function strip(){
-  var s=S.settings;
   return h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),
-    h("div",null,[h("b",{text:s.stripTitle||s.eta||"Fast delivery to your door"}),h("div",{class:"small muted",text:s.stripSub||(deliveryLabel()+" · Cash on delivery")})])]);
+    h("div",null,[h("b",{text:sv("stripTitle")||sv("eta")||"Fast delivery to your door"}),h("div",{class:"small muted",text:sv("stripSub")||(deliveryLabel()+" · Cash on delivery")})])]);
 }
 function openLocSheet(){
   var ml=h("input",{type:"url",id:"ml2",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c){setCoords(c);}}});
@@ -915,7 +914,7 @@ function openLocSheet(){
 }
 function gateView(){
   var ml=h("input",{type:"url",id:"mlg",placeholder:"https://maps.app.goo.gl/...",value:S.locLink,oninput:function(e){S.locLink=e.target.value.trim();lsSet("mm_loc",S.locLink);var c=coordsFromLink(S.locLink);if(c)setCoords(c);}});
-  var r=num(S.settings.radius);
+  var r=num(sv("radius"));
   return h("main",{class:"gate"},[
     h("div",{class:"rings"},[h("span",{class:"r3"}),h("span",{class:"r2"}),h("span",{class:"r1"},[ic("pin")])]),
     h("h1",{text:"Where should we deliver?"}),
@@ -1004,14 +1003,14 @@ function shopView(){
       !prods.length?h("div",{class:"empty"},[h("b",{text:food?"Tusim Fast Food menu is coming soon":"The menu is being set up"}),h("span",{text:"Please check back soon."}),
          S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";S.adminSec=food?"food":"all";render();}},["Open admin menu"]):null]):null;
   var home=food?h("div",{class:"stack"},[
-    closed,banner(),strip(),s.notice?h("div",{class:"ok",text:s.notice}):null,last,
+    closed,banner(),strip(),sv("notice")?h("div",{class:"ok",text:sv("notice")}):null,last,
     empty,
     !empty&&cats.length?h("div",{class:"sec"},[h("h2",{text:"What's on your mind?"}),mindRow(cats)]):null,
     !empty&&picksRow(prods)?h("div",{class:"sec"},[h("h2",{text:"Top picks for you"}),picksRow(prods)]):null,
     !empty?h("div",{class:"sec"},[h("h2",{text:"All items"}),vegChips(),foodList(prods)]):null
   ]):h("div",{class:"stack"},[
     closed,banner(),strip(),
-    s.notice?h("div",{class:"ok",text:s.notice}):null,
+    sv("notice")?h("div",{class:"ok",text:sv("notice")}):null,
     last,
     cats.length?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
     h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))]),
@@ -1156,7 +1155,7 @@ function billRows(t,total){
 function cartView(){
   var lines=cartLines();
   if(!lines.length)return h("div",null,[pageBar("Cart"),h("main",null,[emptyBox("Your cart is empty.","Browse the menu",function(){S.stack=[];S.view="shop";render();})])]);
-  var t=totals(),fa=num(S.settings.freeAbove);
+  var t=totals(),fa=num(sv("freeAbove",cartSec()));
   var prog=null;
   if(fa>0){var left=Math.max(0,fa-t.sub);prog=h("div",{class:"strip col"},[
     h("div",{class:"row"},[h("span",{class:"sic"},[ic("truck")]),
@@ -1205,9 +1204,9 @@ function checkoutView(){
     if(other){if(rn.value.trim().length<2){err.textContent="Enter the receiver name.";return;}if(!/^[6-9]\d{9}$/.test(rp.value)){err.textContent="Enter a valid 10 digit receiver mobile number.";return;}}
     if(!m&&!S.coords){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
     if(m&&!isMapsLink(m)){err.textContent="Use the current location button, or paste a Google Maps link.";return;}
-    if(!inArea()){err.textContent="Sorry, we deliver only within "+num(S.settings.radius)+" km of the shop.";return;}
+    if(!inArea()){err.textContent="Sorry, we deliver only within "+num(sv("radius",cartSec()))+" km of the shop.";return;}
     if(a.length<5){err.textContent="Enter your house or flat number, street and landmark.";return;}
-    if(t.sub<num(S.settings.minOrder)){err.textContent="Minimum order is "+rupee(S.settings.minOrder)+".";return;}
+    if(t.sub<num(sv("minOrder",cartSec()))){err.textContent="Minimum order is "+rupee(sv("minOrder",cartSec()))+".";return;}
     lsSet("mm_addr",a);
     placeOrder({address:a,mapLink:m||(S.coords?"https://www.google.com/maps?q="+S.coords.lat+","+S.coords.lng:""),note:S.form.n.trim(),
       who:other?"other":"me",rname:rn.value.trim(),rphone:rp.value});
@@ -1221,7 +1220,7 @@ function checkoutView(){
       h("label",{class:"f","for":"ad"},[h("span",null,["House no., street, landmark ",h("span",{class:"req",text:"Required"})]),addr]),
       h("div",{class:"small muted",text:"Our rider needs this to find your door."})]),
     h("div",{class:"card"},[h("h3",{text:"Delivery"}),
-      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:S.settings.stripTitle||S.settings.eta||"Delivery to your door"}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
+      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:sv("stripTitle",cartSec())||sv("eta",cartSec())||"Delivery to your door"}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
     h("div",{class:"card"},[h("h3",{text:"Payment"}),
       h("div",{class:"pay off"},[h("div",null,[h("b",{text:"Pay now by UPI"}),h("div",{class:"small",text:"Not available. Please pay cash on delivery."})]),h("span",{class:"radio"})]),
       h("div",{class:"pay on"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small muted",text:"Pay cash to the rider when your order arrives."})]),h("span",{class:"radio sel"})]),
@@ -1390,18 +1389,19 @@ function meView(){
 }
 
 /* ---------- admin ---------- */
-function compressPhoto(file){
+function compressPhoto(file,maxDim,maxLen){
+  maxDim=maxDim||560;maxLen=maxLen||150000;
   return new Promise(function(res,rej){
     var fr=new FileReader();
     fr.onerror=function(){rej();};
     fr.onload=function(){var img=new Image();
       img.onerror=function(){rej();};
       img.onload=function(){
-        var sc=Math.min(1,560/Math.max(img.width,img.height));
+        var sc=Math.min(1,maxDim/Math.max(img.width,img.height));
         var c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
         c.getContext("2d").drawImage(img,0,0,c.width,c.height);
         var q=0.82,d=c.toDataURL("image/jpeg",q);
-        while(d.length>150000&&q>0.35){q-=0.1;d=c.toDataURL("image/jpeg",q);}
+        while(d.length>maxLen&&q>0.35){q-=0.1;d=c.toDataURL("image/jpeg",q);}
         res(d);};
       img.src=fr.result;};
     fr.readAsDataURL(file);});
@@ -1503,79 +1503,77 @@ async function copyTokens(){
   }catch(e){toast("Could not read tokens. Update the Firebase rules.");}
 }
 function adminSettings(){
+  var tab=S.setTab||"grocery";
+  var pills=h("div",{class:"segs"},[["grocery","Grocery"],["food","Fast Food"],["both","Both"]].map(function(x){
+    return h("button",{class:"seg2",type:"button","aria-pressed":tab===x[0],onclick:function(){S.setTab=x[0];render();window.scrollTo(0,0);}},[x[1]]);}));
+  return h("div",{class:"stack"},[pills,tab==="both"?settingsBoth():settingsSec(tab)]);
+}
+function numField(id,v){return h("input",{type:"number",id:id,min:"0",step:"any",inputmode:"decimal",value:String(num(v))});}
+function settingsSec(sec){
+  var food=sec==="food",nm=food?"Fast Food":"Grocery";
+  function K(k){return food?"food"+k.charAt(0).toUpperCase()+k.slice(1):k;}
+  var fee=numField("sf",sv("fee",sec)),perKm=numField("spk",sv("perKm",sec)),fa=numField("sfa",sv("freeAbove",sec)),pk=numField("sp",sv("packaging",sec)),mo=numField("sm",sv("minOrder",sec)),rad=numField("sr",sv("radius",sec));
+  var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:sv("eta",sec)||""});
+  var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, fresh stock from 8 AM",text:sv("notice",sec)||""});
+  var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:sv("stripTitle",sec)||""});
+  var ss=h("input",{type:"text",id:"sss",maxlength:"80",placeholder:"Leave empty to show Cash on delivery",value:sv("stripSub",sec)||""});
+  return h("div",{class:"stack"},[
+    h("div",{class:"small muted",text:food?"These apply to Tusim Fast Food. Until you save here, Fast Food copies the Grocery values. If a cart has only Fast Food items, these are used. If it has any Grocery item, the Grocery values are used.":"These apply to Tusim Grocery."}),
+    adminBanners(sec),
+    h("div",{class:"card"},[h("h3",{text:nm+": delivery and charges"}),
+      h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
+      h("label",{class:"f","for":"spk"},["Extra charge per km in rupees (0 for none)",perKm]),
+      h("label",{class:"f","for":"sfa"},["Free delivery above this order amount (0 to turn off)",fa]),
+      h("label",{class:"f","for":"sp"},["Packaging charge in rupees (0 for none)",pk]),
+      h("label",{class:"f","for":"sm"},["Minimum order in rupees (0 for none)",mo]),
+      h("label",{class:"f","for":"sr"},["Delivery area in km from the shop (0 for no limit)",rad])]),
+    h("div",{class:"card"},[h("h3",{text:nm+": text shown to customers"}),
+      h("label",{class:"f","for":"se"},["Delivery time shown to customers",eta]),
+      h("label",{class:"f","for":"sst"},["Line below the banner: big text (empty uses the delivery time)",st]),
+      h("label",{class:"f","for":"sss"},["Line below the banner: small text",ss]),
+      h("label",{class:"f","for":"sx"},["Offer or notice shown on the home page",nt])]),
+    h("button",{class:"btn big",onclick:async function(){
+      var d={};d[K("fee")]=num(fee.value);d[K("perKm")]=num(perKm.value);d[K("freeAbove")]=num(fa.value);d[K("packaging")]=num(pk.value);d[K("minOrder")]=num(mo.value);d[K("radius")]=num(rad.value);
+      d[K("eta")]=eta.value.trim();d[K("notice")]=nt.value.trim();d[K("stripTitle")]=st.value.trim();d[K("stripSub")]=ss.value.trim();
+      try{await S.db.doc("settings/shop").merge(d);toast(nm+" settings saved");}catch(e){toast("Could not save.");}}},["Save "+nm+" settings"])]);
+}
+function settingsBoth(){
   var s0=S.settings;
-  function numIn(id,v,ph){return h("input",{type:"number",id:id,min:"0",step:"any",inputmode:"decimal",value:String(num(v)),placeholder:ph||""});}
   var name=h("input",{type:"text",id:"sn",value:s0.shopName||"Tusim"});
   var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
-  var dpb=numIn("sdb",s0.dpBase),dpk=numIn("sdk",s0.dpPerKm);
-  var fee=numIn("sf",s0.fee),perKm=numIn("spk",s0.perKm),fa=numIn("sfa",s0.freeAbove),pk=numIn("sp",s0.packaging),mo=numIn("sm",s0.minOrder),rad=numIn("sr",s0.radius);
-  var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:s0.eta||""});
-  var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:s0.stripTitle||""});
-  var ss=h("input",{type:"text",id:"sss",maxlength:"80",placeholder:"Leave empty to show distance and Cash on delivery",value:s0.stripSub||""});
+  var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp and call number",value:s0.wa||""});
+  var dpb=numField("sdb",s0.dpBase),dpk=numField("sdk",s0.dpPerKm);
   var lat=h("input",{type:"text",id:"sla",inputmode:"decimal",value:s0.lat===""||s0.lat==null?"":String(s0.lat)});
   var lng=h("input",{type:"text",id:"slo",inputmode:"decimal",value:s0.lng===""||s0.lng==null?"":String(s0.lng)});
   var locSt=h("div",{class:"small muted",text:shopLoc()?"Shop location is set.":"Not set. Customers will not be checked for distance."});
   var locBtn=h("button",{class:"btn soft sm",type:"button",onclick:function(){
     if(!navigator.geolocation){toast("This browser cannot share location.");return;}
     locBtn.disabled=true;locSt.textContent="Finding your location. Stand in the shop and wait...";
-    navigator.geolocation.getCurrentPosition(function(pos){locBtn.disabled=false;lat.value=pos.coords.latitude.toFixed(6);lng.value=pos.coords.longitude.toFixed(6);locSt.textContent="Got it (about "+Math.round(pos.coords.accuracy)+" m). Tap Save settings.";},
+    navigator.geolocation.getCurrentPosition(function(pos){locBtn.disabled=false;lat.value=pos.coords.latitude.toFixed(6);lng.value=pos.coords.longitude.toFixed(6);locSt.textContent="Got it (about "+Math.round(pos.coords.accuracy)+" m). Tap Save.";},
       function(){locBtn.disabled=false;locSt.textContent="Could not get location. Allow location for this site and try again.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}},["Use my current location as the shop location"]);
-  var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp and call number",value:s0.wa||""});
-  var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, mutton fresh from 8 AM",text:s0.notice||""});
-  var bt=h("input",{type:"text",id:"sbt",placeholder:"Everyday groceries, delivered to your door",value:s0.bannerTitle||""});
-  var bs=h("input",{type:"text",id:"sbs",placeholder:"Vegetables, fruits, meat, fish, eggs and more.",value:s0.bannerSub||""});
   var vp=h("input",{type:"text",id:"svp",placeholder:"Paste the long key here",value:s0.vapid||"",autocapitalize:"off",autocomplete:"off"});
-  var fbt=h("input",{type:"text",id:"sfbt",placeholder:"Hot food, ready fast",value:s0.foodBannerTitle||""});
-  var fbs=h("input",{type:"text",id:"sfbs",placeholder:"Momos, rolls, chowmein and more, made when you order.",value:s0.foodBannerSub||""});
-  var fphoto=s0.foodBannerPhoto||"";var fprev=h("div",{class:"small muted",text:fphoto?"Fast Food banner photo is set.":"No photo. A red banner is shown."});
-  var ff=h("input",{type:"file",id:"sfbf",accept:"image/*"});
-  ff.addEventListener("change",async function(){var f=ff.files&&ff.files[0];if(!f)return;try{fphoto=await compressPhoto(f);fprev.textContent="Photo ready. Tap Save settings.";}catch(e){toast("Could not read that photo.");}});
-  var bphoto=s0.bannerPhoto||"";var bprev=h("div",{class:"small muted",text:bphoto?"Banner photo is set.":"No banner photo. A blue banner is shown."});
-  var bf=h("input",{type:"file",id:"sbf",accept:"image/*"});
-  bf.addEventListener("change",async function(){var f=bf.files&&bf.files[0];if(!f)return;try{bphoto=await compressPhoto(f);bprev.textContent="Banner photo ready. Tap Save settings.";}catch(e){toast("Could not read that photo.");}});
   return h("div",{class:"stack"},[
-    adminBanners(),
+    h("div",{class:"small muted",text:"These apply to both Grocery and Fast Food."}),
+    adminBanners("both"),
     h("div",{class:"card"},[h("h3",{text:"App"}),
       h("label",{class:"f","for":"sn"},["Shop name",name]),
       h("label",{class:"f","for":"so"},["Shop status",open]),
       h("label",{class:"f","for":"sw"},["Shop phone and WhatsApp number",wa]),
-      h("label",{class:"f","for":"se"},["Delivery time shown to customers",eta]),
-      h("label",{class:"f","for":"sx"},["Offer or notice shown to customers",nt])]),
-    h("div",{class:"card"},[h("h3",{text:"Delivery and charges"}),
-      h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
-      h("label",{class:"f","for":"spk"},["Extra charge per km in rupees (0 for none)",perKm]),
-      h("label",{class:"f","for":"sfa"},["Free delivery above this order amount (0 to turn off)",fa]),
-      h("label",{class:"f","for":"sp"},["Packaging charge in rupees (0 for none)",pk]),
-      h("label",{class:"f","for":"sm"},["Minimum order in rupees (0 for none)",mo]),
-      h("label",{class:"f","for":"sr"},["Delivery area in km from the shop (0 for no limit)",rad]),
       h("b",{text:"Shop location"}),locSt,locBtn,
       h("div",{class:"row"},[h("label",{class:"f",style:"flex:1","for":"sla"},["Latitude",lat]),h("label",{class:"f",style:"flex:1","for":"slo"},["Longitude",lng])])]),
     h("div",{class:"card"},[h("h3",{text:"Delivery partner pay"}),
       h("label",{class:"f","for":"sdb"},["Base pay for each delivery in rupees",dpb]),
       h("label",{class:"f","for":"sdk"},["Extra pay per km (shop to customer) in rupees",dpk]),
       h("div",{class:"small muted",text:"Pay = base + per km x trip distance. It is shown to the delivery partner before they accept."})]),
-    h("div",{class:"card"},[h("h3",{text:"Line below the banner"}),
-      h("label",{class:"f","for":"sst"},["Big text (leave empty to use the delivery time above)",st]),
-      h("label",{class:"f","for":"sss"},["Small text under it",ss])]),
-    h("div",{class:"card"},[h("h3",{text:"Default Grocery banner (used when you add no banners above)"}),
-      h("label",{class:"f","for":"sbt"},["Banner heading",bt]),h("label",{class:"f","for":"sbs"},["Banner line",bs]),
-      h("label",{class:"f","for":"sbf"},["Banner photo (optional)",bf]),bprev,
-      bphoto?h("button",{class:"btn ghost sm",onclick:function(){bphoto="";bprev.textContent="Photo removed. Tap Save settings.";}},["Remove photo"]):null]),
     h("div",{class:"card"},[h("h3",{text:"Notifications"}),
       h("label",{class:"f","for":"svp"},["Web push key (from Firebase, Cloud Messaging)",vp]),
       h("button",{class:"btn soft sm",type:"button",onclick:copyTokens},["Copy all customer tokens"]),
       h("div",{class:"small muted",text:"Customers who turned on notifications are saved. Use the tokens in Firebase, Messaging, Send test message."})]),
-    h("div",{class:"card"},[h("h3",{text:"Default Fast Food banner"}),
-      h("label",{class:"f","for":"sfbt"},["Banner heading",fbt]),h("label",{class:"f","for":"sfbs"},["Banner line",fbs]),
-      h("label",{class:"f","for":"sfbf"},["Banner photo (optional)",ff]),fprev,
-      fphoto?h("button",{class:"btn ghost sm",onclick:function(){fphoto="";fprev.textContent="Photo removed. Tap Save settings.";}},["Remove photo"]):null]),
     h("button",{class:"btn big",onclick:async function(){
       var la=lat.value.trim(),lo=lng.value.trim();
       if((la||lo)&&!(isFinite(Number(la))&&isFinite(Number(lo))&&la!==""&&lo!=="")){toast("Enter a valid latitude and longitude, or leave both empty.");return;}
-      try{await S.db.doc("settings/shop").set({shopOpen:open.value==="1",fee:num(fee.value),perKm:num(perKm.value),freeAbove:num(fa.value),packaging:num(pk.value),minOrder:num(mo.value),radius:num(rad.value),
-        lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),eta:eta.value.trim(),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",notice:nt.value.trim(),
-        bannerTitle:bt.value.trim(),bannerSub:bs.value.trim(),bannerPhoto:bphoto,stripTitle:st.value.trim(),stripSub:ss.value.trim(),dpBase:num(dpb.value),dpPerKm:num(dpk.value),foodBannerTitle:fbt.value.trim(),foodBannerSub:fbs.value.trim(),foodBannerPhoto:fphoto,vapid:vp.value.trim()});toast("Settings saved");}
-      catch(e){toast("Could not save. Try a smaller banner photo.");}}},["Save settings"])]);
+      try{await S.db.doc("settings/shop").merge({shopOpen:open.value==="1",lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",dpBase:num(dpb.value),dpPerKm:num(dpk.value),vapid:vp.value.trim()});toast("Settings saved");}
+      catch(e){toast("Could not save.");}}},["Save settings"])]);
 }
 
 /* ---------- shell ---------- */
@@ -2177,26 +2175,27 @@ function adminDboyDetail(id){
     chartCard(m==="del"?"Deliveries":m==="inc"?"Income":"Distance (km)","ad-d-"+id,done,function(x){return x.ts2||x.ts;},m==="del"?function(){return 1;}:m==="inc"?function(x){return num(x.earn);}:function(x){return num(x.dist);},m==="inc"?rupeeFmt:shortNum)]);
 }
 /* ---------- banners ---------- */
-function openBannerEditor(b0){
-  var isNew=!b0,b=Object.assign({tag:"",title:"",sub:"",btn:"Shop now",section:"both",photo:"",on:true},b0||{});
+function openBannerEditor(b0,sec0){
+  var isNew=!b0,b=Object.assign({tag:"",title:"",sub:"",btn:"Shop now",section:sec0||"both",photo:"",on:true},b0||{});
   var photo=b.photo||"";
-  var tg=h("input",{type:"text",id:"bg1",value:b.tag||"",placeholder:"Small text above, e.g. Tusim Grocery"});
-  var ti=h("input",{type:"text",id:"bg2",value:b.title||"",placeholder:"Big heading"});
-  var su=h("input",{type:"text",id:"bg3",value:b.sub||"",placeholder:"One line under the heading"});
+  var tg=h("input",{type:"text",id:"bg1",value:b.tag||"",placeholder:"Optional. Small text above"});
+  var ti=h("input",{type:"text",id:"bg2",value:b.title||"",placeholder:"Optional. Big heading"});
+  var su=h("input",{type:"text",id:"bg3",value:b.sub||"",placeholder:"Optional. One line under the heading"});
   var bt=h("input",{type:"text",id:"bg4",value:b.btn||"Shop now"});
   var se=h("select",{id:"bg5"},[h("option",{value:"both",text:"Both Grocery and Fast Food"}),h("option",{value:"grocery",text:"Only Tusim Grocery"}),h("option",{value:"food",text:"Only Tusim Fast Food"})]);se.value=b.section||"both";
   var on=h("select",{id:"bg6"},[h("option",{value:"1",text:"Show"}),h("option",{value:"0",text:"Hide"})]);on.value=b.on===false?"0":"1";
-  var pv=h("div",{class:"small muted",text:photo?"Photo is set.":"No photo. A coloured banner is shown."});
+  var pv=h("div",{class:"small muted",text:photo?"Photo is set.":"No photo yet. Add a photo, or type a heading for a coloured banner."});
   var fl=h("input",{type:"file",id:"bg7",accept:"image/*"});
-  fl.addEventListener("change",async function(){var f=fl.files&&fl.files[0];if(!f)return;try{photo=await compressPhoto(f);pv.textContent="Photo ready. Tap Save.";}catch(e){toast("Could not read that photo.");}});
+  fl.addEventListener("change",async function(){var f=fl.files&&fl.files[0];if(!f)return;try{photo=await compressPhoto(f,1200,300000);pv.textContent="Photo ready. Tap Save.";}catch(e){toast("Could not read that photo.");}});
   var sheet=h("div",{class:"sheet",role:"dialog","aria-label":"Banner",onclick:function(e){if(e.target===sheet)sheet.remove();}},[h("div",{class:"panel"},[
     h("h2",{text:isNew?"Add banner":"Edit banner"}),
     h("label",{class:"f","for":"bg1"},["Small text",tg]),h("label",{class:"f","for":"bg2"},["Heading",ti]),h("label",{class:"f","for":"bg3"},["Line",su]),h("label",{class:"f","for":"bg4"},["Button text",bt]),
     h("label",{class:"f","for":"bg5"},["Show in",se]),h("label",{class:"f","for":"bg6"},["Status",on]),
-    h("label",{class:"f","for":"bg7"},["Photo (optional)",fl]),pv,
+    h("label",{class:"f","for":"bg7"},["Photo (best size 1200 x 600, wide 2:1)",fl]),pv,
+    h("div",{class:"small muted",text:"Only a photo is fine. Leave the text boxes empty and the photo shows by itself, with no text on top. If you type text, it shows on top of the photo with a button."}),
     photo?h("button",{class:"btn ghost sm",onclick:function(){photo="";pv.textContent="Photo removed. Tap Save.";}},["Remove photo"]):null,
     h("button",{class:"btn block",onclick:async function(){
-      if(ti.value.trim().length<2){toast("Enter a heading.");return;}
+      if(!photo&&ti.value.trim().length<2){toast("Add a photo or enter a heading.");return;}
       var id=isNew?"b"+Date.now().toString(36):b0.id;
       var data={tag:tg.value.trim(),title:ti.value.trim(),sub:su.value.trim(),btn:bt.value.trim()||"Shop now",section:se.value,on:on.value==="1",photo:photo,order:isNew?Date.now():(b0.order||0),ts:isNew?Date.now():(b0.ts||0)};
       try{await S.db.doc("banners/"+id).set(data);sheet.remove();toast("Banner saved");}catch(e){toast("Could not save. Try a smaller photo.");}}},["Save"]),
@@ -2204,20 +2203,22 @@ function openBannerEditor(b0){
     h("button",{class:"btn ghost block",onclick:function(){sheet.remove();}},["Cancel"])])]);
   document.body.appendChild(sheet);
 }
-function moveBanner(b,dir){
-  var list=S.banners.slice(),i=list.findIndex(function(x){return x.id===b.id;}),j=i+dir;if(j<0||j>=list.length)return;
+function moveBanner(b,dir,lst){
+  var list=(lst||S.banners).slice(),i=list.findIndex(function(x){return x.id===b.id;}),j=i+dir;if(j<0||j>=list.length)return;
   var a=list[i],c=list[j],oa=a.order||a.ts||i,oc=c.order||c.ts||j;
   var bt=S.db.batch();bt.update("banners/"+a.id,{order:oc});bt.update("banners/"+c.id,{order:oa});bt.commit().catch(function(){toast("Could not move.");});
 }
-function adminBanners(){
-  return h("div",{class:"card"},[h("div",{class:"row sb"},[h("h3",{text:"Home banners"}),h("button",{class:"btn sm",type:"button",onclick:function(){openBannerEditor(null);}},["+ Add banner"])]),
-    h("div",{class:"small muted",text:S.banners.length?"These slide on the customer home. Change, hide, reorder or delete any banner.":"No custom banners yet, so the default banners are shown. Add your own and they replace the default ones."})].concat(S.banners.map(function(b,i){
+function adminBanners(sec){
+  var list=S.banners.filter(function(b){return (b.section||"both")===sec;});
+  var nm=sec==="food"?"Fast Food":sec==="grocery"?"Grocery":"Both sections";
+  return h("div",{class:"card"},[h("div",{class:"row sb"},[h("h3",{text:nm+" banners"}),h("button",{class:"btn sm",type:"button",onclick:function(){openBannerEditor(null,sec);}},["+ Add banner"])]),
+    h("div",{class:"small muted",text:list.length?"These slide on the customer home. Change, hide, reorder or delete any banner.":"No banners added here, so the default Tusim banners are shown. Add your own and they replace the default ones. A photo alone is enough, best size 1200 x 600."})].concat(list.map(function(b,i){
       var ph=typeof b.photo==="string"&&b.photo.indexOf("data:image/")===0;
       return h("div",{class:"row",style:"flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"},[
         h("div",{class:"bthumb"+(ph?" ph":""),style:ph?"background-image:url("+b.photo+")":null}),
-        h("div",{style:"flex:1;min-width:0"},[h("b",{text:b.title}),h("div",{class:"small muted",text:(b.section==="food"?"Fast Food":b.section==="grocery"?"Grocery":"Both")+(b.on===false?" · Hidden":"")})]),
+        h("div",{style:"flex:1;min-width:0"},[h("b",{text:b.title||(ph?"Photo banner":"Banner")}),h("div",{class:"small muted",text:(b.on===false?"Hidden":"Showing")})]),
         h("div",{class:"stack",style:"gap:4px"},[
-          h("div",{class:"row",style:"gap:4px"},[h("button",{class:"chip",type:"button","aria-label":"Move up",disabled:i===0||null,onclick:function(){moveBanner(b,-1);}},["↑"]),h("button",{class:"chip",type:"button","aria-label":"Move down",disabled:i===S.banners.length-1||null,onclick:function(){moveBanner(b,1);}},["↓"])]),
+          h("div",{class:"row",style:"gap:4px"},[h("button",{class:"chip",type:"button","aria-label":"Move up",disabled:i===0||null,onclick:function(){moveBanner(b,-1,list);}},["↑"]),h("button",{class:"chip",type:"button","aria-label":"Move down",disabled:i===list.length-1||null,onclick:function(){moveBanner(b,1,list);}},["↓"])]),
           h("button",{class:"btn soft sm",type:"button",onclick:function(){openBannerEditor(b);}},["Edit"])])]);
     })));
 }
