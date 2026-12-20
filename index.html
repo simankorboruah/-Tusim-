@@ -199,6 +199,27 @@ body.food .rdot{border-color:#a3190d}
 .ctl{padding-bottom:2px}
 body.food .ctab{background:#a3190d}
 .ntabs{margin-bottom:6px}
+.hlpc{display:grid;gap:6px}.hlpb{display:flex;gap:10px;margin-top:6px}.hlpb .btn{flex:1;text-align:center;text-decoration:none;display:block;line-height:22px}
+.hlphero{background:linear-gradient(135deg,var(--accent),var(--navy));color:#fff;border-radius:20px;padding:18px;display:grid;gap:8px}
+.hlphero>b{font-size:20px}.hlphero small{opacity:.85}
+.hlphero .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;line-height:22px;border:0}
+.hlphero .hw{background:#fff;color:var(--navy)}.hlphero .hg{background:#25d366;color:#06301a}
+.hlphero .ico svg{width:20px;height:20px;stroke:currentColor}
+body.food .hlphero{background:linear-gradient(135deg,#d9291b,#7a0f06)}
+.hlpl .hlt{flex:1;display:flex;flex-direction:column;gap:1px;margin-left:2px}.hlpl a{gap:12px}
+.hlph{margin:16px 2px 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hlpt{font-size:15px}.hlpc .small{font-size:12.5px}
+.hlpb .btn{font-size:14px;padding:10px 8px;display:flex!important;align-items:center;justify-content:center;gap:6px}.hlpb .ico svg{width:18px;height:18px}
+.hlpq p{font-size:13px}.hlpq summary{font-size:14px}
+.hli{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}.hli .ico svg{width:18px;height:18px}
+.hlt{flex:1;font-size:14px}
+.hlpq{padding:0}.hlpq details{border-bottom:1px solid var(--line);padding:0 14px}.hlpq details:last-child{border-bottom:0}
+.hlpq summary{color:var(--ink);list-style:none;cursor:pointer;padding:12px 0;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.hlpq summary::-webkit-details-marker{display:none}
+.hlpq summary::after{content:"+";font-size:20px;line-height:1;color:var(--muted)}
+.hlpq details[open] summary::after{content:"\2212"}
+.hlpq p{margin:0 0 14px}
+.hlpl{padding:0}.hlpl a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}.hlpl a:last-child{border-bottom:0}
 .nlist{display:flex;flex-direction:column}
 .nrow{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:12px 4px;border-bottom:1px solid var(--line);width:100%}
 .ndot{width:8px;height:8px;border-radius:50%;flex:none;background:transparent}.ndot.on{background:#1a73e8}
@@ -748,6 +769,11 @@ var ICON={
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
  out:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>',
  check:'<path d="M5 12l5 5 9-10"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ doc:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',
  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
 };
 function ic(n){var s=h("span",{class:"ico"});s.appendChild(svg(ICON[n]));return s;}
@@ -1044,8 +1070,7 @@ function shopView(){
     sv("notice")?h("div",{class:"ok",text:sv("notice")}):null,
     last,
     cats.length?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
-    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))]),
-    legalLinks()
+    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))])
   ]);
   q.addEventListener("input",function(){
     var t=q.value.trim().toLowerCase();sr.textContent="";
@@ -1323,6 +1348,32 @@ async function cancelOrder(o){
     toast("Order cancelled");
   }catch(e){toast("Could not cancel. Call the shop.");}
 }
+function helpView(){
+  var n=waNumber(S.settings.wa);
+  var eta=sv("eta")||"The expected delivery time is shown on the Home screen.";
+  var qa=[
+    ["When will my order come?",eta+" You can also see the status of your order in the Orders tab."],
+    ["How do I pay?","Cash on delivery. Pay the delivery partner when your order reaches you."],
+    ["How do I cancel an order?","Open the Orders tab, tap your order and cancel it before it goes out for delivery. After that, please call the shop."],
+    ["An item is damaged or missing","Check your items at the door. Refuse a damaged or wrong item and you pay nothing for it. For a problem later, call or message the shop within 24 hours."],
+    ["Why can't I order from my area?","Each shop delivers only up to a set distance. Set your correct location on the Home screen and try again."]
+  ];
+  var links=[["info","About Tusim","Who we are","/about"],["mail","Contact us","Phone, WhatsApp, email","/contact"],["lock","Privacy policy","How we use your details","/privacy"],["doc","Terms of use","Rules for using Tusim","/terms"]];
+  return h("div",null,[pageBar("Help and support"),h("main",null,[
+    h("div",{class:"hlphero"},[
+      h("b",{text:"We are here to help"}),
+      h("div",{text:"Problem with an order? Call or message us. We will sort it out."}),
+      h("div",{class:"hlpb"},[
+        n?h("a",{class:"btn hw",href:"tel:+"+n},[ic("phone"),"Call us"]):null,
+        n?h("a",{class:"btn hg",target:"_blank",rel:"noopener",href:"https://wa.me/"+n},[ic("chat"),"WhatsApp"]):null,
+        !n?h("div",{class:"note",text:"The shop has not added a phone number yet."}):null]),
+      h("small",{text:"Please tell us within 24 hours if an item is missing or damaged."})]),
+    h("h3",{class:"hlph",text:"Common questions"}),
+    h("div",{class:"card hlpq"},qa.map(function(x){return h("details",null,[h("summary",{text:x[0]}),h("p",{class:"muted",text:x[1]})]);})),
+    h("h3",{class:"hlph",text:"About and policies"}),
+    h("div",{class:"card hlpl"},links.map(function(x){return h("a",{href:x[3]},[h("span",{class:"mic"},[ic(x[0])]),h("span",{class:"hlt"},[h("b",{text:x[1]}),h("small",{class:"muted",text:x[2]})]),ic("chev")]);})),
+    h("p",{class:"muted small ctr",text:(S.settings.shopName||"Tusim Mart")+" · Assam, India"})])]);
+}
 function openHelp(){
   var n=waNumber(S.settings.wa),sh=openSheet([h("h2",{text:"Help and support"}),
     h("p",{class:"muted",text:"Problem with an order? Damaged, wrong or missing item? Contact the shop within 24 hours."}),
@@ -1431,7 +1482,7 @@ function notifsView(){
 }
 function legalLinks(){
   var L=[["About us","/about"],["Contact us","/contact"],["Privacy policy","/privacy"],["Terms","/terms"]];
-  return h("div",null,[h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});})),h("p",{class:"muted small ctr",text:"Developed by Simankar Jyoti Boruah"})]);
+  return h("div",null,[h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});}))]);
 }
 function meView(){
   var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
@@ -1447,11 +1498,11 @@ function meView(){
     h("div",{class:"mlist"},[
       row("pin","Delivery address",S.area||(S.form.a?S.form.a.slice(0,36):"Not set yet"),openAddress),
       row("help","Notifications",notifSub(),enableNotif),
-      row("help","Help and support","Call or WhatsApp the shop",openHelp)]),
+      row("help","Help and support","Call, WhatsApp, common questions",function(){go("help");})]),
     S.isAdmin?h("button",{class:"btn soft block",onclick:function(){S.asCustomer=!S.asCustomer;S.view=S.asCustomer?"shop":"admin";render();}},[S.asCustomer?"Switch back to admin view":"See the app as a customer"]):null,
     h("div",{class:"mlist"},[row("out","Log out","",function(){S.profile=null;lsSet("mm_profile",null);S.stack=[];S.view="shop";render();},true)]),
     h("div",{class:"ctr"},[del]),
-    h("p",{class:"muted small ctr",text:"Cash on delivery on every order."}),legalLinks()]);
+    h("p",{class:"muted small ctr",text:"Cash on delivery on every order."})]);
 }
 
 /* ---------- admin ---------- */
@@ -1645,7 +1696,7 @@ function settingsBoth(){
 
 /* ---------- shell ---------- */
 window.addEventListener("popstate",function(){back();});
-var CUSTOMER_TABS={notifs:1,shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
+var CUSTOMER_TABS={help:1,notifs:1,shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
 function render(){
   var root=document.getElementById("app");root.textContent="";
   document.body.classList.toggle("lg",!!S.ready&&!S.setup&&!S.profile&&window.MM_MODE!=="admin");
@@ -1667,7 +1718,7 @@ function render(){
   }
   if(!isAdminPage&&!S.coords&&!lsGet("mm_locskip",0)&&(v==="shop")){root.appendChild(h("div",{class:"wrap"},[gateView()]));return;}
   if(!isAdminPage&&v==="shop"&&notifGateOn()&&(S.coords||lsGet("mm_locskip",0))){root.appendChild(h("div",{class:"wrap"},[notifGateView()]));return;}
-  var node=v==="shop"?shopView():v==="notifs"?notifsView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
+  var node=v==="shop"?shopView():v==="notifs"?notifsView():v==="help"?helpView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
   var wide=(v==="shop"||v==="product");
   if(wide){root.appendChild(h("div",{class:"wrap"},[node]));}
   else{shell.appendChild(node);root.appendChild(shell);}
