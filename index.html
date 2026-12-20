@@ -187,6 +187,22 @@ body.lg .phrow{background:#fff}
 .hbell{position:relative}
 .rdot{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #0c2a85;box-sizing:content-box}
 body.food .rdot{border-color:#a3190d}
+.tabs{overflow:visible}
+.ctabw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;min-height:48px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.ctab{position:absolute;top:-30px;width:58px;height:58px;border-radius:50%;border:4px solid var(--surface);background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(10,16,48,.3)}
+.ctab .ico svg{width:26px;height:26px;stroke:#fff}
+.ctab .cbadge{top:-2px;right:-4px;border-color:var(--surface)}
+.ctl{padding-bottom:2px}
+body.food .ctab{background:#a3190d}
+.ntabs{margin-bottom:6px}
+.nlist{display:flex;flex-direction:column}
+.nrow{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:12px 4px;border-bottom:1px solid var(--line);width:100%}
+.ndot{width:8px;height:8px;border-radius:50%;flex:none;background:transparent}.ndot.on{background:#1a73e8}
+.nic{width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.ntx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nt2{font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nth{width:96px;height:54px;object-fit:cover;border-radius:8px;flex:none}
+.nbig{width:100%;border-radius:12px;margin-bottom:10px}
 .cbadge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ffb703;color:#0a1030;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #0c2a85;box-sizing:content-box;line-height:1}
 .hd-row{display:flex;align-items:center;gap:10px}
 .hd-row .sp{flex:1}
@@ -727,12 +743,18 @@ var ICON={
  help:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
  out:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>',
- check:'<path d="M5 12l5 5 9-10"/>'
+ check:'<path d="M5 12l5 5 9-10"/>',
+ tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
 };
 function ic(n){var s=h("span",{class:"ico"});s.appendChild(svg(ICON[n]));return s;}
 function tab(id,label,badge){
   return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.stack=[];S.view=id;S.cat="All";render();window.scrollTo(0,0);}},
     [svg(ICON[id]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
+}
+
+function cartTab(){
+  var n=cartCount();
+  return h("div",{class:"ctabw"},[h("button",{class:"ctab",type:"button","aria-label":"Cart"+(n?", "+n+" items":""),onclick:function(){go("cart");}},[ic("cart"),n?h("span",{class:"cbadge",text:String(n)}):null]),h("span",{class:"ctl",text:"Cart"})]);
 }
 
 /* ---------- money, delivery, navigation helpers ---------- */
@@ -1031,9 +1053,8 @@ function shopView(){
   });
   var hd=h("div",{class:"hd"},[
     h("div",{class:"hd-row"},[h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),s.shopName||"Tusim"]),h("div",{class:"sp"}),
-      h("button",{class:"round hcart",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Cart"+(cartCount()?", "+cartCount()+" items":""),onclick:function(){go("cart");}},[ic("cart"),cartCount()?h("span",{class:"cbadge",text:String(cartCount())}):null]),
       h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Wishlist",onclick:function(){go("wish");}},[svg(ICON.heart)]),
-      h("button",{class:"round hbell",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Notifications"+(annNew()?", new message":""),onclick:openNotifSheet},[ic("bell"),annNew()?h("span",{class:"rdot"}):null])]),
+      h("button",{class:"round hbell",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Notifications"+(annNew()?", new message":""),onclick:openNotifs},[ic("bell"),annNew()?h("span",{class:"rdot"}):null])]),
     h("button",{class:"locrow",onclick:openLocSheet},[h("span",{class:"lic"},[ic("pin")]),
       h("span",{class:"lt"},[h("small",{text:S.coords?"Delivering to your current location":"Tap to set your delivery location"}),h("b",{text:S.area||(S.coords?"Your location":"Set location")})]),
       d!=null?h("span",{class:"km",text:d.toFixed(1)+" km"}):null,ic("chev")]),
@@ -1357,22 +1378,52 @@ async function enableNotif(){
     toast("Could not turn on notifications. "+why+" ["+code+"]");
   }
 }
-function annNew(){
-  var a=S.ann;if(window.MM_MODE!=="customer"||!a||!a.id||!(a.title||a.text))return false;
-  if(Date.now()-(a.id||0)>7*86400000)return false;
-  return String(lsGet("mm_ann_seen",""))!==String(a.id);
+function notifItems(){
+  var a=S.ann;if(!a)return [];
+  if(a.items&&a.items.length)return a.items.filter(function(x){return x&&x.id&&(x.title||x.text||x.photo);});
+  return (a.id&&(a.title||a.text))?[{id:a.id,title:a.title,text:a.text,kind:"update",ts:a.ts||a.id}]:[];
 }
-function openNotifSheet(){
-  var a=S.ann,has=a&&a.id&&(a.title||a.text);
-  if(has)lsSet("mm_ann_seen",String(a.id));
-  var when="";try{when=new Date(a.ts||a.id).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});}catch(e){}
-  var sh=h("div",{class:"sheet annsheet",role:"dialog","aria-label":"Notifications",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
-    h("h2",{text:"Notifications"}),
-    has?h("div",{class:"card"},[h("b",{text:a.title||(S.settings.shopName||"Tusim")}),a.text?h("p",{text:a.text}):null,when?h("div",{class:"small muted",text:when}):null])
-       :h("div",{class:"empty",text:"No notifications yet."}),
+function annNew(){
+  if(window.MM_MODE!=="customer")return false;
+  var l=notifItems();if(!l.length)return false;
+  var top=l[0];if(Date.now()-(top.id||0)>7*86400000)return false;
+  return String(lsGet("mm_ann_seen",""))!==String(top.id);
+}
+function openNotifs(){
+  var l=notifItems();
+  S.nPrev=Number(lsGet("mm_ann_seen",0))||0;
+  if(l.length)lsSet("mm_ann_seen",String(l[0].id));
+  S.nTab="all";
+  go("notifs");
+}
+function agoText(t){
+  var s=Math.max(0,(Date.now()-t)/1000);
+  if(s<60)return "Just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" hours ago";
+  var d=Math.floor(s/86400);if(d<7)return d+(d===1?" day ago":" days ago");if(d<30){var w=Math.floor(d/7);return w+(w===1?" week ago":" weeks ago");}
+  try{return new Date(t).toLocaleDateString("en-IN",{day:"numeric",month:"short"});}catch(e){return "";}
+}
+function openNotifDetail(n){
+  var sh=h("div",{class:"sheet annsheet",role:"dialog","aria-label":"Notification",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
+    n.photo?h("img",{class:"nbig",src:n.photo,alt:""}):null,
+    h("h2",{text:n.title||(S.settings.shopName||"Tusim")}),
+    n.text?h("p",{text:n.text}):null,
+    h("div",{class:"small muted",text:agoText(n.ts||n.id)}),
     h("button",{class:"btn big block",type:"button",onclick:function(){sh.remove();}},["Close"])])]);
   document.body.appendChild(sh);
-  render();
+}
+function notifsView(){
+  var all=notifItems(),tb=S.nTab||"all";
+  var list=tb==="deal"?all.filter(function(x){return x.kind==="deal";}):all;
+  var chips=h("div",{class:"chips ntabs"},[["all","All"],["deal","Deals"]].map(function(x){return h("button",{class:"chip","aria-pressed":tb===x[0],onclick:function(){S.nTab=x[0];render();}},[x[1]]);}));
+  var rows=list.length?list.map(function(n){
+    var isNew=(n.id||0)>(S.nPrev||0);
+    return h("button",{class:"nrow",type:"button",onclick:function(){openNotifDetail(n);}},[
+      h("span",{class:"ndot"+(isNew?" on":"")}),
+      h("span",{class:"nic"},[ic(n.kind==="deal"?"tag":"bell")]),
+      h("span",{class:"ntx"},[h("b",{text:n.title||(S.settings.shopName||"Tusim")}),n.text?h("span",{class:"nt2",text:n.text}):null,h("small",{class:"muted",text:agoText(n.ts||n.id)})]),
+      n.photo?h("img",{class:"nth",src:n.photo,alt:""}):null]);
+  }):[h("div",{class:"empty",text:tb==="deal"?"No deals right now.":"No notifications yet."})];
+  return h("div",null,[pageBar("Notifications"),h("main",null,[chips,h("div",{class:"nlist"},rows)])]);
 }
 function legalLinks(){
   var L=[["About us","/about"],["Contact us","/contact"],["Privacy policy","/privacy"],["Terms","/terms"]];
@@ -1590,7 +1641,7 @@ function settingsBoth(){
 
 /* ---------- shell ---------- */
 window.addEventListener("popstate",function(){back();});
-var CUSTOMER_TABS={shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
+var CUSTOMER_TABS={notifs:1,shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
 function render(){
   var root=document.getElementById("app");root.textContent="";
   document.body.classList.toggle("lg",!!S.ready&&!S.setup&&!S.profile&&window.MM_MODE!=="admin");
@@ -1612,14 +1663,14 @@ function render(){
   }
   if(!isAdminPage&&!S.coords&&!lsGet("mm_locskip",0)&&(v==="shop")){root.appendChild(h("div",{class:"wrap"},[gateView()]));return;}
   if(!isAdminPage&&v==="shop"&&notifGateOn()&&(S.coords||lsGet("mm_locskip",0))){root.appendChild(h("div",{class:"wrap"},[notifGateView()]));return;}
-  var node=v==="shop"?shopView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
+  var node=v==="shop"?shopView():v==="notifs"?notifsView():v==="cats"?catsView():v==="cat"?catView():v==="wish"?wishView():v==="product"?productView():v==="cart"?cartView():v==="checkout"?checkoutView():v==="done"&&S.last?doneView():v==="orders"?ordersView():v==="me"?meView():v==="admin"?adminView():shopView();
   var wide=(v==="shop"||v==="product");
   if(wide){root.appendChild(h("div",{class:"wrap"},[node]));}
   else{shell.appendChild(node);root.appendChild(shell);}
   var showTabs=isAdminPage?true:!!CUSTOMER_TABS[v]||v==="admin";
   if(!isAdminPage&&(v==="shop"||v==="cats"||v==="cat"||v==="wish")){var cp=cartPill();if(cp)root.appendChild(cp);}
   if(showTabs){
-    var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},isAdminPage?[tab("admin","Admin")]:[tab("shop","Home"),tab("cats","Categories"),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
+    var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},isAdminPage?[tab("admin","Admin")]:[tab("shop","Home"),tab("cats","Categories"),cartTab(),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
     root.appendChild(n);
   }
 }
@@ -2092,20 +2143,37 @@ function adminView(){
     h("div",{class:"chips"},tabs.map(function(x){return h("button",{class:"chip","aria-pressed":t===x[0],onclick:function(){S.adminTab=x[0];S.ax.sel=null;render();}},[x[1]]);})),body]);
 }
 function announceCard(){
+  var photo="";
   var t=h("input",{type:"text",id:"anT",maxlength:"60",placeholder:"Title, for example: Tusim Offer"});
-  var x=h("textarea",{id:"anX",maxlength:"200",placeholder:"Message, for example: Today momos 20% off. Order now!"});
-  var cur=S.ann&&(S.ann.title||S.ann.text)?h("div",{class:"small muted",text:"Last sent: "+(S.ann.title||"")+" "+(S.ann.text||"")}):null;
+  var x=h("textarea",{id:"anX",maxlength:"300",placeholder:"Message, for example: Today momos 20% off. Order now!"});
+  var kd=h("select",{id:"anK"},[h("option",{value:"update",text:"Update (shows in All)"}),h("option",{value:"deal",text:"Deal (shows in All and Deals)"})]);
+  var pv=h("div",{class:"small muted",text:"No photo. Photo is optional."});
+  var fl=h("input",{type:"file",id:"anF",accept:"image/*"});
+  fl.addEventListener("change",async function(){var f=fl.files&&fl.files[0];if(!f)return;try{photo=await compressPhoto(f,700,70000);pv.textContent="Photo ready.";}catch(e){toast("Could not read that photo.");}});
+  var items=notifItems();
   var b=h("button",{class:"btn block",type:"button"},["Send to all customers"]);
   var armed=false;
   b.addEventListener("click",function(){
-    if(!t.value.trim()&&!x.value.trim()){toast("Write a title or message first.");return;}
+    if(!t.value.trim()&&!x.value.trim()&&!photo){toast("Write a title, a message or add a photo first.");return;}
     if(!armed){armed=true;b.textContent="Tap again to send to all customers";setTimeout(function(){armed=false;b.textContent="Send to all customers";},4000);return;}
     b.disabled=true;
-    S.db.doc("settings/announce").set({id:Date.now(),title:t.value.trim(),text:x.value.trim(),ts:Date.now()}).then(function(){b.disabled=false;armed=false;b.textContent="Send to all customers";t.value="";x.value="";toast("Sent. Customers will see it when they open Tusim.");}).catch(function(){b.disabled=false;toast("Could not send. Check your internet.");});
+    var id=Date.now(),it={id:id,title:t.value.trim(),text:x.value.trim(),kind:kd.value,ts:id};if(photo)it.photo=photo;
+    var list=[it].concat(items).slice(0,8);
+    S.db.doc("settings/announce").set({id:id,ts:id,title:it.title,text:it.text,items:list}).then(function(){b.disabled=false;armed=false;b.textContent="Send to all customers";t.value="";x.value="";photo="";fl.value="";pv.textContent="No photo. Photo is optional.";toast("Sent. Customers will see it on the bell.");}).catch(function(){b.disabled=false;toast("Could not send. Try a smaller photo or check internet.");});
   });
+  var old=items.length?h("div",{class:"stack"},[h("h4",{text:"Sent messages (last 8)"})].concat(items.map(function(n){
+    return h("div",{class:"row",style:"gap:8px;align-items:center"},[
+      n.photo?h("img",{src:n.photo,alt:"",style:"width:56px;height:32px;object-fit:cover;border-radius:6px"}):null,
+      h("div",{style:"flex:1;min-width:0"},[h("b",{text:(n.kind==="deal"?"[Deal] ":"")+(n.title||"")}),h("div",{class:"small muted",text:(n.text||"")+" · "+agoText(n.ts||n.id)})]),
+      confirmBtn("Delete","ghost sm",function(){
+        var rest=items.filter(function(y){return y.id!==n.id;});
+        S.db.doc("settings/announce").set({id:rest.length?rest[0].id:0,ts:rest.length?rest[0].ts:0,title:rest.length?rest[0].title||"":"",text:rest.length?rest[0].text||"":"",items:rest}).then(function(){toast("Deleted");}).catch(function(){toast("Could not delete.");});
+      })]);
+  }))):null;
   return h("div",{class:"card"},[h("h3",{text:"Message to all customers"}),
-    h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),b,cur,
-    h("div",{class:"small muted",text:"Customers see a red dot on the bell icon at the top of their home screen. They tap the bell to read it. The red dot stays for 7 days."})]);
+    h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),
+    h("label",{class:"f","for":"anK"},["Type",kd]),h("label",{class:"f","for":"anF"},["Photo (optional)",fl]),pv,b,old,
+    h("div",{class:"small muted",text:"Customers see a red dot on the bell at the top of their home screen. They tap it to see all messages, with photos. The red dot stays for 7 days."})]);
 }
 function adminOrders(){
   var all=ordersFlat().map(liveOrder);
