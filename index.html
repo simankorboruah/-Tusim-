@@ -12,6 +12,8 @@
 <meta name="google-site-verification" content="u1xaafyediEhkSYCFhf6tePFigzSPdILCkeZHlaIwhM" />
 <meta name="google-site-verification" content="z8stuzPiyEuNfgVu5xyUvcvbabf8LZzZug3zDY7793w" />
 <link rel="canonical" href="https://www.tusimmart.in/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Tusim Mart","url":"https://www.tusimmart.in/","logo":"https://www.tusimmart.in/icon-512.png","contactPoint":{"@type":"ContactPoint","telephone":"+91-6002798700","contactType":"customer service","areaServed":"IN"}}</script>
+
 <meta name="theme-color" content="#0b5bd3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -182,6 +184,9 @@ body.lg .phrow{background:#fff}
 .hd{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));
   background:linear-gradient(160deg,#0a1030,#0b4bb3 70%,#0b5bd3);color:#fff;border-radius:0 0 26px 26px;display:grid;gap:12px}
 .hcart{position:relative}
+.hbell{position:relative}
+.rdot{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #0c2a85;box-sizing:content-box}
+body.food .rdot{border-color:#a3190d}
 .cbadge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ffb703;color:#0a1030;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #0c2a85;box-sizing:content-box;line-height:1}
 .hd-row{display:flex;align-items:center;gap:10px}
 .hd-row .sp{flex:1}
@@ -579,7 +584,7 @@ function startSubs(){
     S.products=colList(snap).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
     S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();});
   sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();});
-  sub(S.db.doc("settings/announce"),function(d){S.ann=d.exists?d.data():null;showAnn();});
+  sub(S.db.doc("settings/announce"),function(d){S.ann=d.exists?d.data():null;if(window.MM_MODE==="customer")render();});
   sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});render();});
   sub(S.db.collection("banners"),function(snap){S.banners=colList(snap).sort(function(a,b){return (a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0);});render();});
   if(mode==="customer"){
@@ -1027,7 +1032,8 @@ function shopView(){
   var hd=h("div",{class:"hd"},[
     h("div",{class:"hd-row"},[h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),s.shopName||"Tusim"]),h("div",{class:"sp"}),
       h("button",{class:"round hcart",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Cart"+(cartCount()?", "+cartCount()+" items":""),onclick:function(){go("cart");}},[ic("cart"),cartCount()?h("span",{class:"cbadge",text:String(cartCount())}):null]),
-      h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Wishlist",onclick:function(){go("wish");}},[svg(ICON.heart)])]),
+      h("button",{class:"round",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Wishlist",onclick:function(){go("wish");}},[svg(ICON.heart)]),
+      h("button",{class:"round hbell",style:"background:rgba(255,255,255,.18);color:#fff","aria-label":"Notifications"+(annNew()?", new message":""),onclick:openNotifSheet},[ic("bell"),annNew()?h("span",{class:"rdot"}):null])]),
     h("button",{class:"locrow",onclick:openLocSheet},[h("span",{class:"lic"},[ic("pin")]),
       h("span",{class:"lt"},[h("small",{text:S.coords?"Delivering to your current location":"Tap to set your delivery location"}),h("b",{text:S.area||(S.coords?"Your location":"Set location")})]),
       d!=null?h("span",{class:"km",text:d.toFixed(1)+" km"}):null,ic("chev")]),
@@ -1204,6 +1210,8 @@ function checkoutView(){
     if(other){if(rn.value.trim().length<2){err.textContent="Enter the receiver name.";return;}if(!/^[6-9]\d{9}$/.test(rp.value)){err.textContent="Enter a valid 10 digit receiver mobile number.";return;}}
     if(!m&&!S.coords){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
     if(m&&!isMapsLink(m)){err.textContent="Use the current location button, or paste a Google Maps link.";return;}
+    if(num(sv("radius",cartSec()))>0){var nl=cartGroups().filter(function(g){return g.shop.id!=="tusim"&&!g.shop.loc;});
+      if(nl.length){err.textContent=nl[0].shop.name+" has not set its shop location yet, so we cannot check delivery. Please order from another shop.";return;}}
     if(!inArea()){err.textContent="Sorry, we deliver only within "+num(sv("radius",cartSec()))+" km of the shop.";return;}
     if(a.length<5){err.textContent="Enter your house or flat number, street and landmark.";return;}
     if(t.sub<num(sv("minOrder",cartSec()))){err.textContent="Minimum order is "+rupee(sv("minOrder",cartSec()))+".";return;}
@@ -1349,23 +1357,26 @@ async function enableNotif(){
     toast("Could not turn on notifications. "+why+" ["+code+"]");
   }
 }
-function showAnn(){
-  try{
-    var a=S.ann;if(window.MM_MODE!=="customer"||!a||!a.id||!(a.title||a.text))return;
-    if(String(lsGet("mm_ann",""))===String(a.id))return;
-    if(Date.now()-(a.id||0)>7*86400000){lsSet("mm_ann",String(a.id));return;}
-    if(document.querySelector(".annsheet"))return;
-    lsSet("mm_ann",String(a.id));
-    var sh=h("div",{class:"sheet annsheet",role:"dialog","aria-label":"Message from the shop",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
-      h("h2",{text:a.title||(S.settings.shopName||"Tusim")}),
-      h("p",{text:a.text||""}),
-      h("button",{class:"btn big block",type:"button",onclick:function(){sh.remove();}},["OK"])])]);
-    document.body.appendChild(sh);
-  }catch(e){}
+function annNew(){
+  var a=S.ann;if(window.MM_MODE!=="customer"||!a||!a.id||!(a.title||a.text))return false;
+  if(Date.now()-(a.id||0)>7*86400000)return false;
+  return String(lsGet("mm_ann_seen",""))!==String(a.id);
+}
+function openNotifSheet(){
+  var a=S.ann,has=a&&a.id&&(a.title||a.text);
+  if(has)lsSet("mm_ann_seen",String(a.id));
+  var when="";try{when=new Date(a.ts||a.id).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});}catch(e){}
+  var sh=h("div",{class:"sheet annsheet",role:"dialog","aria-label":"Notifications",onclick:function(e){if(e.target===sh)sh.remove();}},[h("div",{class:"panel"},[
+    h("h2",{text:"Notifications"}),
+    has?h("div",{class:"card"},[h("b",{text:a.title||(S.settings.shopName||"Tusim")}),a.text?h("p",{text:a.text}):null,when?h("div",{class:"small muted",text:when}):null])
+       :h("div",{class:"empty",text:"No notifications yet."}),
+    h("button",{class:"btn big block",type:"button",onclick:function(){sh.remove();}},["Close"])])]);
+  document.body.appendChild(sh);
+  render();
 }
 function legalLinks(){
   var L=[["About us","/about"],["Contact us","/contact"],["Privacy policy","/privacy"],["Terms","/terms"]];
-  return h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});}));
+  return h("div",null,[h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});})),h("p",{class:"muted small ctr",text:"Developed by Simankar Jyoti Boruah"})]);
 }
 function meView(){
   var first=(S.profile.name||"T").trim().charAt(0).toUpperCase();
@@ -1432,6 +1443,7 @@ function adminProdRow(p){
 }
 function openEditor(p0,secDef){
   var isNew=!p0;
+  if(isNew&&window.MM_MODE==="seller"&&!sellerHasLoc()){toast("Set your shop location first.");return;}
   var p=p0?Object.assign({},p0):{name:"",cat:"Chicken",price:"",unit:"kg",cut:"",desc:"",shelf:"Cook within 24 hours",inStock:true,photo:"",section:secDef||(S.adminSec==="food"?"food":"grocery"),veg:true};
   var photo=p.photo||"";
   var secSel=h("select",{id:"esec"},[h("option",{value:"grocery",text:"Tusim Grocery"}),h("option",{value:"food",text:"Tusim Fast Food"})]);secSel.value=secOf(p);
@@ -1875,12 +1887,24 @@ function sellerOrders(){
     h("div",{class:"chips"},Object.keys(map).map(function(k){var n=map[k]?all.filter(function(x){return map[k].indexOf(x.status)>=0;}).length:all.length;return h("button",{class:"chip","aria-pressed":f===k,onclick:function(){S.sxf=k;render();}},[k+(n?" ("+n+")":"")]);})),
     shown.length?h("div",{class:"stack"},shown.map(sellerOrderCard)):h("div",{class:"empty",text:"No orders here yet."})]);
 }
+function sellerHasLoc(){
+  var sh=S.sellers[S.uid]||{},la=Number(sh.lat),lo=Number(sh.lng);
+  return sh.lat!==""&&sh.lat!=null&&sh.lng!==""&&sh.lng!=null&&isFinite(la)&&isFinite(lo);
+}
+function locGate(){
+  var st=h("div",{class:"small muted",text:"Customers are checked for distance from your shop. Without your shop location, you cannot add products."});
+  var b=h("button",{class:"btn block big",type:"button"},["Set my shop location (GPS)"]);
+  b.addEventListener("click",function(){b.disabled=true;st.textContent="Finding location. Stand in your shop and wait...";getGps(function(c){b.disabled=false;
+    if(!c){st.textContent="Could not get location. Allow location for this site and try again.";return;}
+    S.db.doc("sellers/"+S.uid).update({lat:c.lat,lng:c.lng}).then(function(){toast("Shop location saved");render();}).catch(function(){st.textContent="Could not save. Try again.";});});});
+  return h("div",{class:"card"},[h("h3",{text:"Set your shop location first"}),st,b]);
+}
 function sellerProducts(){
   var sec=S.sxs||"grocery",mine=S.products.filter(function(p){return p.sellerId===S.uid;});
   var list=mine.filter(function(p){return secOf(p)===sec;});
   return h("main",null,[h("h1",{text:"My products"}),
     h("div",{class:"segs"},[["grocery","Tusim Grocery"],["food","Tusim Fast Food"]].map(function(x){var n=mine.filter(function(p){return secOf(p)===x[0];}).length;return h("button",{class:"seg2","aria-pressed":sec===x[0],onclick:function(){S.sxs=x[0];render();}},[x[1]+" ("+n+")"]);})),
-    h("button",{class:"btn block big",onclick:function(){openEditor(null,sec);}},["+ Add "+(sec==="food"?"fast food item":"grocery item")]),
+    sellerHasLoc()?h("button",{class:"btn block big",onclick:function(){openEditor(null,sec);}},["+ Add "+(sec==="food"?"fast food item":"grocery item")]):locGate(),
     list.length?h("div",{class:"stack"},list.map(adminProdRow)):h("div",{class:"empty"},[h("b",{text:"Nothing here yet"}),h("span",{text:"Add your first item with a photo and price."})])]);
 }
 function sellerMe(){
@@ -2081,7 +2105,7 @@ function announceCard(){
   });
   return h("div",{class:"card"},[h("h3",{text:"Message to all customers"}),
     h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),b,cur,
-    h("div",{class:"small muted",text:"Customers see this as a popup the next time they open Tusim. It stays for 7 days."})]);
+    h("div",{class:"small muted",text:"Customers see a red dot on the bell icon at the top of their home screen. They tap the bell to read it. The red dot stays for 7 days."})]);
 }
 function adminOrders(){
   var all=ordersFlat().map(liveOrder);
