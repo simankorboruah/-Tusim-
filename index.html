@@ -188,6 +188,10 @@ body.lg .phrow{background:#fff}
 .rdot{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #0c2a85;box-sizing:content-box}
 body.food .rdot{border-color:#a3190d}
 .tabs{overflow:visible}
+.tabs .wrap.t5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.t5 .tab,.t5 .ctabw{min-width:0;padding-left:0;padding-right:0}
+.t5 .tab{font-size:11px}
+.ctab .ico{display:grid;place-items:center;width:100%;height:100%}
 .ctabw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;min-height:48px;font-size:11.5px;font-weight:600;color:var(--muted)}
 .ctab{position:absolute;top:-30px;width:58px;height:58px;border-radius:50%;border:4px solid var(--surface);background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(10,16,48,.3)}
 .ctab .ico svg{width:26px;height:26px;stroke:#fff}
@@ -1670,7 +1674,7 @@ function render(){
   var showTabs=isAdminPage?true:!!CUSTOMER_TABS[v]||v==="admin";
   if(!isAdminPage&&(v==="shop"||v==="cats"||v==="cat"||v==="wish")){var cp=cartPill();if(cp)root.appendChild(cp);}
   if(showTabs){
-    var n=h("div",{class:"tabs"},[h("div",{class:"wrap"},isAdminPage?[tab("admin","Admin")]:[tab("shop","Home"),tab("cats","Categories"),cartTab(),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
+    var n=h("div",{class:"tabs"},[h("div",{class:"wrap"+(!isAdminPage&&!adm?" t5":"")},isAdminPage?[tab("admin","Admin")]:[tab("shop","Home"),tab("cats","Categories"),cartTab(),tab("orders","Orders"),tab("me","Account"),adm?tab("admin","Admin"):null])]);
     root.appendChild(n);
   }
 }
