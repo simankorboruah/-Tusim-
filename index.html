@@ -12,7 +12,7 @@
 <meta name="google-site-verification" content="u1xaafyediEhkSYCFhf6tePFigzSPdILCkeZHlaIwhM" />
 <meta name="google-site-verification" content="z8stuzPiyEuNfgVu5xyUvcvbabf8LZzZug3zDY7793w" />
 <link rel="canonical" href="https://www.tusimmart.in/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Tusim Mart","url":"https://www.tusimmart.in/","logo":"https://www.tusimmart.in/icon-512.png","contactPoint":{"@type":"ContactPoint","telephone":"+91-6002798700","contactType":"customer service","areaServed":"IN"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Tusim Mart","url":"https://www.tusimmart.in/","logo":"https://www.tusimmart.in/icon-512.png","address":{"@type":"PostalAddress","addressRegion":"Assam","addressCountry":"IN"},"contactPoint":{"@type":"ContactPoint","telephone":"+91-6002798700","contactType":"customer service","areaServed":"IN"}}</script>
 
 <meta name="theme-color" content="#0b5bd3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -161,6 +161,21 @@ body.lg .login .card{background:#fff;color:#0a1030;border:0;box-shadow:0 18px 50
 body.lg .login .muted{color:#5f6a88}
 body.lg .login label.f{color:#0a1030}
 body.lg .login input{background:#fff;color:#0a1030;border-color:#d5dcee}
+body.lg{background:radial-gradient(120% 60% at 50% 0%,#14398f 0,#0a1030 60%,#070b20 100%) fixed}
+.login.lf{display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:80px 0 24px;box-sizing:border-box;position:relative}
+.lf-aw{position:fixed;top:0;left:0;width:100%;height:auto;z-index:1;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35));pointer-events:none}
+body.lg .login.lf .card{position:relative;z-index:2;margin:0 auto;width:min(420px,calc(100% - 40px));background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:24px;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.4);gap:0}
+.lf-ic{display:block;width:60px;height:60px;border-radius:16px;background:#fff;padding:5px;margin:0 auto 8px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+body.lg .login.lf h1{text-align:center;font-size:20px;color:#fff}
+.lf-sub{text-align:center;font-size:12px;opacity:.8;margin:3px 0 14px;line-height:1.4;color:#fff}
+.lf-f{display:flex!important;align-items:center;gap:10px;border-radius:99px;padding:0 16px;height:44px;margin-bottom:9px;font-size:13.5px;color:#fff!important;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25)}
+.lf-f svg{width:17px;height:17px;opacity:.7;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lf-f b{font-size:13.5px;font-weight:600;opacity:.8;padding-right:10px;border-right:1px solid rgba(255,255,255,.3)}
+body.lg .login.lf input.lf-in{border:0!important;outline:0;flex:1;font-size:13.5px;background:none!important;color:#fff!important;min-width:0;padding:0;height:100%;box-shadow:none}
+body.lg .login.lf input.lf-in::placeholder{color:rgba(255,255,255,.6)}
+body.lg .login.lf .btn{font-size:14.5px;padding:12px;background:linear-gradient(180deg,#ffd166,#ffb703);color:#0a1030;border-radius:99px;box-shadow:0 8px 22px rgba(255,183,3,.35);margin-top:2px}
+.lf-note{text-align:center;font-size:11px;margin-top:10px;opacity:.85;color:#fff}
+body.lg .login.lf .err{color:#ffb4a8;text-align:center}
 .phrow{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .phrow span{padding:0 12px;font-weight:600;color:var(--muted);border-right:1px solid var(--line);align-self:stretch;display:grid;place-items:center}
 .phrow input{border:0;border-radius:0;min-height:44px}
@@ -856,8 +871,8 @@ function loginView(){
       gb,err])]);
   }
   var name=h("input",{type:"text",id:"ln",autocomplete:"name",placeholder:"Your name",value:lsGet("mm_name","")});
-  var ph=h("input",{type:"tel",id:"lp",inputmode:"numeric",maxlength:"10",autocomplete:"tel-national",placeholder:"10 digit mobile number"});
-  var btn=h("button",{class:"btn block big",type:"button"},["Continue"]);
+  var ph=h("input",{type:"tel",id:"lp",inputmode:"numeric",maxlength:"10",autocomplete:"tel-national",placeholder:"Mobile number"});
+  var btn=h("button",{class:"btn block big",type:"button"},["Let's go"]);
   btn.addEventListener("click",function(){
     var n=name.value.trim(),p=ph.value.replace(/\D/g,"");
     if(n.length<2){err.textContent="Enter your name.";return;}
@@ -868,14 +883,18 @@ function loginView(){
     var go2=cu?Promise.resolve():firebase.auth().signInAnonymously();
     go2.then(function(){playSplash(n);applyUser(firebase.auth().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
   });
-  return h("div",{class:"login"},[h("div",{class:"card"},[
-    h("img",{class:"login-logo",src:"logo.png",alt:"Tusim"}),
+  var aw=svg('<g></g>');
+  (function(){var N=9,W=360,SW=W/N,Hh=64,s="";for(var i=0;i<N;i++){var x=i*SW;s+='<path d="M'+x+' 0H'+(x+SW)+'V'+Hh+'A'+(SW/2)+' '+(SW/2)+' 0 0 1 '+x+' '+Hh+'Z" fill="'+(i%2?"#ffffff":"#0b5bd3")+'"/>';}
+    aw=svg(s);aw.setAttribute("viewBox","0 0 360 90");aw.setAttribute("preserveAspectRatio","none");aw.setAttribute("class","lf-aw");})();
+  ph.className="lf-in";name.className="lf-in";
+  return h("div",{class:"login lf"},[aw,h("div",{class:"card"},[
+    h("img",{class:"lf-ic",src:"icon-512.png",alt:"Tusim"}),
     h("h1",{text:"Welcome"}),
-    h("p",{class:"muted",text:"Log in with your name and phone number to start shopping."}),
-    h("label",{class:"f","for":"ln"},["Name",name]),
-    h("label",{class:"f","for":"lp"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]),
+    h("p",{class:"lf-sub",text:"Tell us your name and number, we will bring the shop to your door."}),
+    h("label",{class:"lf-f","for":"ln"},[svg(ICON.me),name]),
+    h("label",{class:"lf-f","for":"lp"},[svg(ICON.phone),h("b",{text:"+91"}),ph]),
     err,btn,
-    h("p",{class:"muted small ctr",text:"Cash on delivery only. No advance payment."})
+    h("p",{class:"lf-note",text:"Pay cash when your order arrives. No advance payment."})
   ])]);
 }
 
