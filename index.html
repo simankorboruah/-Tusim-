@@ -543,6 +543,7 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -761,6 +762,7 @@ function boot(){
   }
   firebase.initializeApp(window.FIREBASE_CONFIG);
   S.db=makeFirebaseDb(firebase.firestore());
+  try{if(window.APPCHECK_KEY&&firebase.appCheck)firebase.appCheck().activate(window.APPCHECK_KEY,true);}catch(e){}
   firebase.auth().languageCode="en";
   var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
   try{
@@ -1950,9 +1952,9 @@ function openForgot(role){
 function authErr(e,role){
   var c=e&&e.code||"";
   if(c==="auth/operation-not-allowed")return "Email/password login is not turned on in Firebase yet. The owner must turn it on.";
-  if(c==="auth/email-already-in-use")return "This email is already registered. Tap Login, or use Forgot password.";
+  if(c==="auth/email-already-in-use")return "Could not register with these details. If you already registered, tap Login or use Forgot password.";
   if(c==="auth/invalid-email")return "That email address is not valid.";
-  if(c==="auth/weak-password")return "Password must be at least 6 characters.";
+  if(c==="auth/weak-password")return "Password must be at least 8 characters with a letter and a number.";
   if(c==="auth/user-not-found"||c==="auth/wrong-password"||c==="auth/invalid-credential"||c==="auth/invalid-login-credentials")return "Wrong mobile number or password.";
   if(c==="auth/too-many-requests")return "Too many tries. Wait a few minutes and try again.";
   if(c==="auth/network-request-failed")return "No internet. Check your connection.";
@@ -2012,7 +2014,7 @@ function roleAuthView(role,complete){
     var p=ph.value.replace(/\D/g,""),mail=em.value.trim().toLowerCase();
     if(!complete&&!validEmail(mail)){err.textContent="Enter your email address. You need it to reset your password.";return;}
     if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter a valid 10 digit mobile number.";return;}
-    if(!complete&&pw.value.length<6){err.textContent="Password must be at least 6 characters.";return;}
+    if(!complete&&(pw.value.length<8||!/[0-9]/.test(pw.value)||!/[A-Za-z]/.test(pw.value))){err.textContent="Password must be at least 8 characters with a letter and a number.";return;}
     var r=read();if(typeof r==="string"){err.textContent=r;return;}
     err.textContent="";submit.disabled=true;
     try{
@@ -2025,7 +2027,7 @@ function roleAuthView(role,complete){
   });
   if(!complete)kids.push(h("label",{class:"f","for":"rem"},["Email",em]));
   kids.push(h("label",{class:"f","for":"rph"},["Mobile number",h("div",{class:"phrow"},[h("span",{text:"+91"}),ph])]));
-  if(!complete)kids.push(h("label",{class:"f","for":"rpw"},["Create a password (min 6 characters)",pw]));
+  if(!complete)kids.push(h("label",{class:"f","for":"rpw"},["Create a password (8+ characters, letters and a number)",pw]));
   kids=kids.concat(extra);kids.push(err,submit);
   return h("div",{class:"login"},[h("div",{class:"card"},kids)]);
 }
