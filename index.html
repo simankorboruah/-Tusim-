@@ -762,7 +762,7 @@ function boot(){
   }
   firebase.initializeApp(window.FIREBASE_CONFIG);
   S.db=makeFirebaseDb(firebase.firestore());
-  try{if(window.APPCHECK_KEY&&firebase.appCheck)firebase.appCheck().activate(window.APPCHECK_KEY,true);}catch(e){}
+  try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck().activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){}
   firebase.auth().languageCode="en";
   var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
   try{

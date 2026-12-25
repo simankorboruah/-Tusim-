@@ -12,4 +12,5 @@ window.FIREBASE_CONFIG = {
 window.ADMIN_EMAIL = "hotanai487@gmail.com";
 
 // reCAPTCHA v3 site key for Firebase App Check (public key). Leave empty until App Check is set up in the Firebase console.
-window.APPCHECK_KEY = "";
+window.APPCHECK_KEY = "6LeNmVAuAAAAAFRWiWfvw_X-WJoTCRA1Iup-Z_rf";
+window.APPCHECK_ENTERPRISE = true;
