@@ -479,9 +479,9 @@ html[data-theme="light"] body.food .sb2{box-shadow:0 2px 8px rgba(20,21,79,.06)}
 @keyframes steam{0%{opacity:0;transform:translateY(14px) scaleY(.5)}30%{opacity:.9}100%{opacity:0;transform:translateY(-34px) scaleY(1.2)}}
 .cartx{font-size:78px;position:relative;z-index:2;animation:cartIn .7s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes cartIn{from{transform:translateX(-170px) rotate(-8deg)}to{transform:none}}
-.dr{position:absolute;top:-20px;font-size:32px;opacity:0;z-index:1;animation:drop .6s ease-in both}
-.d0{left:34px;animation-delay:.55s}.d1{left:62px;animation-delay:.75s}.d2{left:88px;animation-delay:.95s}.d3{left:112px;animation-delay:1.15s}
-@keyframes drop{0%{opacity:0;transform:translateY(-40px)}30%{opacity:1}100%{opacity:1;transform:translateY(58px) scale(.8)}}
+.dr{position:absolute;top:-20px;font-size:22px;opacity:0;z-index:1;animation:drop .6s ease-in both}
+.d0{left:44px;animation-delay:.55s}.d1{left:54px;animation-delay:.75s}.d2{left:63px;animation-delay:.95s}.d3{left:72px;animation-delay:1.15s}
+@keyframes drop{0%{opacity:0;transform:translateY(-40px)}30%{opacity:1}100%{opacity:1;transform:translateY(74px) scale(.8)}}
 @media (prefers-reduced-motion:reduce){.msp *{animation-duration:.01s!important;animation-delay:0s!important}}
 /* ---- roles, charts, delivery ---- */
 .chart{width:100%;height:auto;display:block}
@@ -1157,6 +1157,7 @@ function shopView(){
           S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";S.adminSec="all";render();}},["Open admin menu"]):null])):null;
   var home=food?h("div",{class:"stack"},[
     closed,banner(),sv("notice")?h("div",{class:"ok",text:sv("notice")}):null,last,
+    (!empty&&cats.length)?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
     !empty?vegChips():null,
     !empty&&picksRow(prods.filter(vfOk))?h("div",{class:"sec"},[h("div",{class:"sech"},[h("h2",{text:"Popular right now"}),h("button",{class:"seeall",type:"button",onclick:function(){go("cats");}},["See all ›"])]),picksRow(prods.filter(vfOk))]):null,
     empty,
