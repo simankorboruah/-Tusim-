@@ -1813,7 +1813,7 @@ window.addEventListener("popstate",function(){back();});
 var CUSTOMER_TABS={help:1,notifs:1,shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
 function render(){
   document.body.setAttribute("data-v",S.view);
-  var root=document.getElementById("app");root.textContent="";if(window.__pv!==S.view){window.__pv=S.view;root.classList.remove("vin");void root.offsetWidth;root.classList.add("vin");}
+  var root=document.getElementById("app");root.textContent="";if(window.__pv!==S.view){window.__pv=S.view;root.classList.remove("vin");void root.offsetWidth;root.classList.add("vin");}else root.classList.remove("vin");
   document.body.classList.toggle("lg",!!S.ready&&!S.setup&&!S.profile&&window.MM_MODE!=="admin");
   document.body.classList.toggle("food",!!S.profile&&S.mode==="food"&&window.MM_MODE!=="admin"&&S.view!=="admin");
   var shell=h("div",{class:"wrap"});
