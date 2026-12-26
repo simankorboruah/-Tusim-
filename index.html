@@ -638,6 +638,9 @@ var S={db:null,uid:null,isAdmin:false,dbOk:false,
   wish:lsGet("mm_wish",{}),inotes:lsGet("mm_inotes",{}),inoteOpen:{},
   coords:lsGet("mm_coords",null),area:lsGet("mm_area",""),locMsg:""};
 if(!S.coords)S.coords=null;
+function saveC(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function saveCL(k,list){if(window.MM_MODE!=="customer")return;if(!saveC(k,list)){saveC(k,list.map(function(x){var y=Object.assign({},x);if(typeof y.photo==="string"&&y.photo.length>20000)delete y.photo;return y;}));}}
+
 var STATUSES=["New","Confirmed","Out for delivery","Delivered","Cancelled"];
 
 function sellerVisible(p){var id=p.sellerId;if(!id||id==="tusim")return true;var sl=S.sellers[id];return !!(sl&&sl.approved&&sl.open!==false);}
@@ -662,6 +665,7 @@ function ordersFlat(){
 }
 S.allOrdersDocs=[];
 S.sellers={};S.subs=[];S.subIdx={};S.banners=[];S.sx={};S.dx={};S.ax={sellers:[],dboys:[],sellerp:{}};
+(function(){if(location.hash)return;var p=lsGet("mm_c_prod",null);if(p&&p.length){S.products=p;S.productsLoaded=true;}var sl=lsGet("mm_c_sell",null);if(sl)S.sellers=sl;var b=lsGet("mm_c_ban",null);if(b&&b.length)S.banners=b;var st=lsGet("mm_c_set",null);if(st)Object.assign(S.settings,st);})();
 
 /* In-memory stand-in for the shop database, used only when this file is opened on its own as a demo. */
 function makeDemoDb(){
@@ -714,17 +718,17 @@ function colList(snap){return snap.docs.map(function(d){return Object.assign({id
 function reindexSubs(){S.subIdx={};S.subs.forEach(function(x){(S.subIdx[x.orderId]=S.subIdx[x.orderId]||[]).push(x);});}
 function startSubs(){
   unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
-  S.productsLoaded=false;
+  S.productsLoaded=S.products.length>0;
   var mode=window.MM_MODE,uid=S.uid;
   function sub(ref,cb,err){unsubs.push(ref.onSnapshot(cb,err||function(){}));}
   var t=setTimeout(function(){S.productsLoaded=true;render();},10000);
   sub(S.db.collection("products"),function(snap){clearTimeout(t);
     S.products=colList(snap).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
-    S.productsLoaded=true;render();},function(){S.productsLoaded=true;render();});
-  sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());}render();});
+    S.productsLoaded=true;saveCL("mm_c_prod",S.products);render();},function(){S.productsLoaded=true;render();});
+  sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());if(window.MM_MODE==="customer"&&!saveC("mm_c_set",S.settings)){var q=Object.assign({},S.settings);delete q.bannerPhoto;saveC("mm_c_set",q);}}render();});
   sub(S.db.doc("settings/announce"),function(d){S.ann=d.exists?d.data():null;if(window.MM_MODE==="customer")render();});
-  sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});render();});
-  sub(S.db.collection("banners"),function(snap){S.banners=colList(snap).sort(function(a,b){return (a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0);});render();});
+  sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});if(window.MM_MODE==="customer")saveC("mm_c_sell",S.sellers);render();});
+  sub(S.db.collection("banners"),function(snap){S.banners=colList(snap).sort(function(a,b){return (a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0);});saveCL("mm_c_ban",S.banners);render();});
   if(mode==="customer"){
     sub(S.db.doc("orders/"+uid),function(d){S.myOrders=d.exists?((d.data()||{}).orders||{}):{};lsSet("mm_orders",S.myOrders);render();});
     sub(S.db.collection("suborders").where("cuid","==",uid),function(snap){S.subs=colList(snap);reindexSubs();render();});
@@ -1205,7 +1209,7 @@ function shopView(){
       d!=null?h("span",{class:"km",text:d.toFixed(1)+" km"}):null,ic("chev")]),
     modeSwitch(),
     h("label",{class:"sb2"},[ic("search"),q])]);
-  var el=h("div",null,[hd,h("main",null,[!S.dbOk?h("div",{class:"note",text:"Preview mode: orders stay on this phone. Use Send on WhatsApp after ordering."}):null,home,sr])]);
+  var el=h("div",null,[hd,h("main",null,[home,sr])]);
   return el;
 }
 function reorder(o){o.items.forEach(function(i){var p=productById(i.id);if(p)S.cart[p.id]=i.qty;});saveCart();S.stack=[];S.view="cart";render();}
