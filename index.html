@@ -527,6 +527,8 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 .care-wa{background:#25d366;color:#06240f}
 .care-f{font-size:.75rem;color:#aab4dd}
 
+.btn.dang{color:#b42318;border-color:#f1b8b2}
+
 /*SKYBG*/
 @media (prefers-color-scheme:light){html:not([data-theme="dark"]) body[data-v="cats"]:not(.food),html:not([data-theme="dark"]) body[data-v="orders"]:not(.food),html:not([data-theme="dark"]) body[data-v="me"]:not(.food),html:not([data-theme="dark"]) body[data-v="cart"]:not(.food){background:#f6f9ff}
 html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .pbar{background:transparent;border-color:transparent}
@@ -548,7 +550,7 @@ body[data-v="orders"]:not(.food) .empty,body[data-v="cats"]:not(.food) .empty,bo
 body.food .bbar .vcart{background:#14154f}
 @keyframes vin{from{opacity:0}to{opacity:1}}
 #app.vin>*:not(.tabs){animation:vin .22s ease}
-.ghost{position:fixed;left:0;right:0;top:0;z-index:2;pointer-events:none;animation:gout .2s ease forwards}
+.pgghost{position:fixed;left:0;right:0;top:0;z-index:2;pointer-events:none;animation:gout .2s ease forwards}
 @keyframes gout{to{opacity:0}}
 </style>
 
@@ -1848,7 +1850,7 @@ function settingsBoth(){
 /* ---------- shell ---------- */
 window.addEventListener("popstate",function(){back();});
 var CUSTOMER_TABS={help:1,notifs:1,shop:1,cats:1,cat:1,orders:1,me:1,wish:1};
-function mkGhost(r){try{if(!r.firstChild||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches))return;var g=document.createElement("div");g.className="ghost";g.style.top=(-(window.pageYOffset||0))+"px";
+function mkGhost(r){try{if(!r.firstChild||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches))return;var g=document.createElement("div");g.className="pgghost";g.style.top=(-(window.pageYOffset||0))+"px";
   Array.prototype.forEach.call(r.children,function(c){if(c.classList&&c.classList.contains("tabs"))return;g.appendChild(c.cloneNode(true));});
   document.body.appendChild(g);setTimeout(function(){if(g.parentNode)g.parentNode.removeChild(g);},260);}catch(e){}}
 function render(){
@@ -2387,12 +2389,12 @@ function announceCard(){
     return h("div",{style:"border-top:1px solid #e5e7eb;padding:10px 0;display:flex;flex-direction:column;gap:8px"},[h("div",{class:"row",style:"gap:8px;align-items:center;flex-wrap:nowrap"},[
       n.photo?h("img",{src:n.photo,alt:"",style:"width:56px;height:32px;object-fit:cover;border-radius:6px"}):null,
       h("div",{style:"flex:1;min-width:0"},[h("b",{text:(n.kind==="deal"?"[Deal] ":"")+(n.title||"")}),h("div",{class:"small muted",text:(n.text||"")+" · "+agoText(n.ts||n.id)})]),
-      ]),confirmBtn("Delete this message","block",function(){
+      ]),confirmBtn("Delete this message","ghost dang block",function(){
         var rest=items.filter(function(y){return y.id!==n.id;});
         S.db.doc("settings/announce").set({id:rest.length?rest[0].id:0,ts:rest.length?rest[0].ts:0,title:rest.length?rest[0].title||"":"",text:rest.length?rest[0].text||"":"",items:rest}).then(function(){toast("Deleted");}).catch(function(){toast("Could not delete.");});
       })]);
   }))):null;
-  var delAll=items.length?confirmBtn("Delete all messages","ghost sm",function(){S.db.doc("settings/announce").set({id:0,ts:0,title:"",text:"",items:[]}).then(function(){toast("All deleted");}).catch(function(){toast("Could not delete.");});}):null;
+  var delAll=items.length?confirmBtn("Delete all messages","ghost dang sm",function(){S.db.doc("settings/announce").set({id:0,ts:0,title:"",text:"",items:[]}).then(function(){toast("All deleted");}).catch(function(){toast("Could not delete.");});}):null;
   return h("div",{class:"card"},[h("h3",{text:"Message to all customers"}),
     h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),
     h("label",{class:"f","for":"anK"},["Type",kd]),h("label",{class:"f","for":"anF"},["Photo (optional)",fl]),pv,b,old,delAll,
@@ -2457,7 +2459,7 @@ function adminSellerDetail(id){
       sh.hrs&&sh.hrs.on?row("Order timing",hrsFmt(sh.hrs.from)+" to "+hrsFmt(sh.hrs.to)):null,
       h("div",{class:"row"},[
         sh.approved?confirmBtn("Block this seller","ghost sm",function(){setApproved("sellers",id,false);}):h("button",{class:"btn sm",onclick:function(){setApproved("sellers",id,true);}},["Approve"]),
-        confirmBtn("Delete this seller","ghost sm",function(){delAccount("sellers",id,["sellerp"]);})]),
+        confirmBtn("Delete this seller","ghost dang sm",function(){delAccount("sellers",id,["sellerp"]);})]),
       h("div",{class:"small muted",text:"Block hides the shop and its items. You can approve again later. Delete removes the shop account for good."})]),
     h("div",{class:"grid2 stats"},[statBox("Today's sales",rupee(tl.reduce(function(a,x){return a+num(x.subtotal);},0)),nOrd(tl.length)),statBox("All time sales",rupee(total),nOrd(live.length)),
       statBox("Delivered",subs.filter(function(x){return x.status==="Delivered";}).length),statBox("Cancelled",subs.filter(function(x){return x.status==="Cancelled";}).length)]),
@@ -2495,7 +2497,7 @@ function adminDboyDetail(id){
     h("div",{class:"card"},[row("Gender",d.gender),row("Vehicle",d.vehicle),row("Date of birth",d.dob),row("Area",d.area),d.lat!=null?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:"https://www.google.com/maps?q="+d.lat+","+d.lng},["Open location"]):null,
       h("div",{class:"row"},[
         d.approved?confirmBtn("Block this partner","ghost sm",function(){setApproved("dboys",id,false);}):h("button",{class:"btn sm",onclick:function(){setApproved("dboys",id,true);}},["Approve"]),
-        confirmBtn("Delete this partner","ghost sm",function(){delAccount("dboys",id,[]);})]),
+        confirmBtn("Delete this partner","ghost dang sm",function(){delAccount("dboys",id,[]);})]),
       h("div",{class:"small muted",text:"Block stops new orders for this partner. You can approve again later. Delete removes the account for good."})]),
     h("div",{class:"grid2 stats"},[statBox("Deliveries",done.length,"today "+tdy.length),statBox("Income",rupee(inc),"today "+rupee(tdy.reduce(function(a,x){return a+num(x.earn);},0))),
       statBox("Total distance",km.toFixed(1)+" km"),statBox("Longest trip",far.toFixed(1)+" km"),statBox("Time worked",hrsText(mins))]),
