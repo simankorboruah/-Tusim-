@@ -2364,10 +2364,10 @@ function announceCard(){
     S.db.doc("settings/announce").set({id:id,ts:id,title:it.title,text:it.text,items:list}).then(function(){b.disabled=false;armed=false;b.textContent="Send to all customers";t.value="";x.value="";photo="";fl.value="";pv.textContent="No photo. Photo is optional.";toast("Sent. Customers will see it on the bell.");}).catch(function(){b.disabled=false;toast("Could not send. Try a smaller photo or check internet.");});
   });
   var old=items.length?h("div",{class:"stack"},[h("h4",{text:"Sent messages (last 8)"})].concat(items.map(function(n){
-    return h("div",{class:"row",style:"gap:8px;align-items:center"},[
+    return h("div",{style:"border-top:1px solid #e5e7eb;padding:10px 0;display:flex;flex-direction:column;gap:8px"},[h("div",{class:"row",style:"gap:8px;align-items:center;flex-wrap:nowrap"},[
       n.photo?h("img",{src:n.photo,alt:"",style:"width:56px;height:32px;object-fit:cover;border-radius:6px"}):null,
       h("div",{style:"flex:1;min-width:0"},[h("b",{text:(n.kind==="deal"?"[Deal] ":"")+(n.title||"")}),h("div",{class:"small muted",text:(n.text||"")+" · "+agoText(n.ts||n.id)})]),
-      confirmBtn("Delete","ghost sm",function(){
+      ]),confirmBtn("Delete this message","block",function(){
         var rest=items.filter(function(y){return y.id!==n.id;});
         S.db.doc("settings/announce").set({id:rest.length?rest[0].id:0,ts:rest.length?rest[0].ts:0,title:rest.length?rest[0].title||"":"",text:rest.length?rest[0].text||"":"",items:rest}).then(function(){toast("Deleted");}).catch(function(){toast("Could not delete.");});
       })]);
