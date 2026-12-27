@@ -2110,6 +2110,10 @@ function hoursCard(){
       if(on.value==="1"&&(!f.value||!t.value||f.value===t.value)){toast("Choose different opening and closing times.");return;}
       S.db.doc("sellers/"+S.uid).update({hrs:{on:on.value==="1",from:f.value||"09:00",to:t.value||"21:00"}}).then(function(){toast("Timing saved");}).catch(function(){toast("Could not save.");});}},["Save timing"])]);
 }
+function confirmBtn(label,cls,fn){
+  var b=h("button",{class:"btn "+cls,type:"button",onclick:function(){if(b.getAttribute("data-s")!=="1"){b.setAttribute("data-s","1");b.textContent="Tap again to confirm";setTimeout(function(){if(b.isConnected){b.removeAttribute("data-s");b.textContent=label;}},4000);return;}fn();}},[label]);
+  return b;
+}
 function shopSwitch(){
   var sh=S.sellers[S.uid]||{},open=sh.open!==false;
   return h("div",{class:"card dp-online "+(open?"on":"")},[h("div",null,[h("b",{text:open?"Shop is Open":"Shop is Closed"}),h("div",{class:"small",text:open?"Customers can order from you.":"Customers cannot see or order your items."})]),
