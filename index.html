@@ -902,7 +902,7 @@ function num(v){var n=Number(v);return isFinite(n)?n:0;}
 function shopLoc(){var s=S.settings;if(s.lat==null||s.lat===""||s.lng==null||s.lng==="")return null;var la=Number(s.lat),lo=Number(s.lng);return (isFinite(la)&&isFinite(lo))?{lat:la,lng:lo}:null;}
 function distKm(a,b){var R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 function myDist(){var sl=shopLoc();if(!sl||!S.coords)return null;return distKm(sl,S.coords);}
-function sv(k,sec){var st=S.settings;if((sec||S.mode)==="food"){var f=st["food"+k.charAt(0).toUpperCase()+k.slice(1)];if(f!==undefined&&f!==null)return f;}return st[k];}
+function sv(k,sec){var st=S.settings;if((sec||S.mode)==="food"){var f=st["food"+k.charAt(0).toUpperCase()+k.slice(1)];if(f!==undefined&&f!==null)return f;if(k==="slabs")return "";}return st[k];}
 function cartSec(){var ls=cartLines();if(!ls.length)return S.mode;return ls.every(function(l){return secOf(l.p)==="food";})?"food":"grocery";}
 function skey(p){return p.sellerId||"tusim";}
 function shopOf(id){
@@ -1788,7 +1788,7 @@ function settingsSec(sec){
   var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:sv("stripTitle",sec)||""});
   var ss=h("input",{type:"text",id:"sss",maxlength:"80",placeholder:"Leave empty to show Cash on delivery",value:sv("stripSub",sec)||""});
   return h("div",{class:"stack"},[
-    h("div",{class:"small muted",text:food?"These apply to Tusim Fast Food. Until you save here, Fast Food copies the Grocery values. If a cart has only Fast Food items, these are used. If it has any Grocery item, the Grocery values are used.":"These apply to Tusim Grocery."}),
+    h("div",{class:"small muted",text:food?"These apply to Tusim Fast Food. Delivery charge rows are separate from Grocery (empty until you add them). Other fields copy Grocery until you tap Save here once. If a cart has only Fast Food items, these are used. If it has any Grocery item, the Grocery values are used.":"These apply to Tusim Grocery."}),
     adminBanners(sec),
     h("div",{class:"card"},[h("h3",{text:nm+": delivery and charges"}),
       h("div",{class:"small muted",text:"Delivery charge by order value: small orders pay more, bigger orders pay less. Example: below 100 pay 39, below 300 pay 20, below 499 pay 10. Leave a row at 0 to skip it."}),
@@ -1815,36 +1815,25 @@ function settingsBoth(){
   var open=h("select",{id:"so"},[h("option",{value:"1",text:"Open for orders"}),h("option",{value:"0",text:"Closed"})]);open.value=s0.shopOpen===false?"0":"1";
   var wa=h("input",{type:"tel",id:"sw",inputmode:"numeric",placeholder:"10 digit WhatsApp and call number",value:s0.wa||""});
   var dpb=numField("sdb",s0.dpBase),dpk=numField("sdk",s0.dpPerKm);
-  var lat=h("input",{type:"text",id:"sla",inputmode:"decimal",value:s0.lat===""||s0.lat==null?"":String(s0.lat)});
-  var lng=h("input",{type:"text",id:"slo",inputmode:"decimal",value:s0.lng===""||s0.lng==null?"":String(s0.lng)});
-  var locSt=h("div",{class:"small muted",text:shopLoc()?"Shop location is set.":"Not set. Customers will not be checked for distance."});
-  var locBtn=h("button",{class:"btn soft sm",type:"button",onclick:function(){
-    if(!navigator.geolocation){toast("This browser cannot share location.");return;}
-    locBtn.disabled=true;locSt.textContent="Finding your location. Stand in the shop and wait...";
-    navigator.geolocation.getCurrentPosition(function(pos){locBtn.disabled=false;lat.value=pos.coords.latitude.toFixed(6);lng.value=pos.coords.longitude.toFixed(6);locSt.textContent="Got it (about "+Math.round(pos.coords.accuracy)+" m). Tap Save.";},
-      function(){locBtn.disabled=false;locSt.textContent="Could not get location. Allow location for this site and try again.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}},["Use my current location as the shop location"]);
   var vp=h("input",{type:"text",id:"svp",placeholder:"Paste the long key here",value:s0.vapid||"",autocapitalize:"off",autocomplete:"off"});
   return h("div",{class:"stack"},[
     h("div",{class:"small muted",text:"These apply to both Grocery and Fast Food."}),
     adminBanners("both"),
     h("div",{class:"card"},[h("h3",{text:"App"}),
-      h("label",{class:"f","for":"sn"},["Shop name",name]),
-      h("label",{class:"f","for":"so"},["Shop status",open]),
-      h("label",{class:"f","for":"sw"},["Shop phone and WhatsApp number",wa]),
-      h("b",{text:"Shop location"}),locSt,locBtn,
-      h("div",{class:"row"},[h("label",{class:"f",style:"flex:1","for":"sla"},["Latitude",lat]),h("label",{class:"f",style:"flex:1","for":"slo"},["Longitude",lng])])]),
+      h("label",{class:"f","for":"sn"},["App name",name]),
+      h("label",{class:"f","for":"so"},["App status",open]),
+      h("label",{class:"f","for":"sw"},["Customer care number",wa])
+    ]),
     h("div",{class:"card"},[h("h3",{text:"Delivery partner pay"}),
       h("label",{class:"f","for":"sdb"},["Base pay for each delivery in rupees",dpb]),
-      h("label",{class:"f","for":"sdk"},["Extra pay per km (shop to customer) in rupees",dpk]),
-      h("div",{class:"small muted",text:"Pay = base + per km x trip distance. It is shown to the delivery partner before they accept."})]),
+      h("label",{class:"f","for":"sdk"},["Extra pay per km (seller pickup to customer) in rupees",dpk]),
+      h("div",{class:"small muted",text:"Pay = base + per km x distance from the seller's location to the customer. It is shown to the delivery partner before they accept."})]),
     h("div",{class:"card"},[h("h3",{text:"Notifications"}),
       h("label",{class:"f","for":"svp"},["Web push key (from Firebase, Cloud Messaging)",vp]),
       h("button",{class:"btn soft sm",type:"button",onclick:copyTokens},["Copy all customer tokens"]),
       h("div",{class:"small muted",text:"Customers who turned on notifications are saved. Use the tokens in Firebase, Messaging, Send test message."})]),
     h("button",{class:"btn big",onclick:async function(){
-      var la=lat.value.trim(),lo=lng.value.trim();
-      if((la||lo)&&!(isFinite(Number(la))&&isFinite(Number(lo))&&la!==""&&lo!=="")){toast("Enter a valid latitude and longitude, or leave both empty.");return;}
-      try{await S.db.doc("settings/shop").merge({shopOpen:open.value==="1",lat:la===""?"":Number(la),lng:lo===""?"":Number(lo),wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",dpBase:num(dpb.value),dpPerKm:num(dpk.value),vapid:vp.value.trim()});toast("Settings saved");}
+      try{await S.db.doc("settings/shop").merge({shopOpen:open.value==="1",wa:wa.value.replace(/\D/g,""),shopName:name.value.trim()||"Tusim",dpBase:num(dpb.value),dpPerKm:num(dpk.value),vapid:vp.value.trim()});toast("Settings saved");}
       catch(e){toast("Could not save.");}}},["Save settings"])]);
 }
 
@@ -2383,9 +2372,10 @@ function announceCard(){
         S.db.doc("settings/announce").set({id:rest.length?rest[0].id:0,ts:rest.length?rest[0].ts:0,title:rest.length?rest[0].title||"":"",text:rest.length?rest[0].text||"":"",items:rest}).then(function(){toast("Deleted");}).catch(function(){toast("Could not delete.");});
       })]);
   }))):null;
+  var delAll=items.length?confirmBtn("Delete all messages","ghost sm",function(){S.db.doc("settings/announce").set({id:0,ts:0,title:"",text:"",items:[]}).then(function(){toast("All deleted");}).catch(function(){toast("Could not delete.");});}):null;
   return h("div",{class:"card"},[h("h3",{text:"Message to all customers"}),
     h("label",{class:"f","for":"anT"},["Title",t]),h("label",{class:"f","for":"anX"},["Message",x]),
-    h("label",{class:"f","for":"anK"},["Type",kd]),h("label",{class:"f","for":"anF"},["Photo (optional)",fl]),pv,b,old,
+    h("label",{class:"f","for":"anK"},["Type",kd]),h("label",{class:"f","for":"anF"},["Photo (optional)",fl]),pv,b,old,delAll,
     h("div",{class:"small muted",text:"Customers see a red dot on the bell at the top of their home screen. They tap it to see all messages, with photos. The red dot stays for 7 days."})]);
 }
 function adminOrders(){
