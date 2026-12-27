@@ -914,10 +914,14 @@ function cartGroups(){var m={},o=[];cartLines().forEach(function(l){var k=skey(l
 function inArea(){var r=num(sv("radius",cartSec()));if(!r||!S.coords)return true;var gs=cartGroups();
   if(!gs.length){var d=myDist();return d==null||d<=r;}
   return gs.every(function(g){return !g.shop.loc||distKm(g.shop.loc,S.coords)<=r;});}
+function parseSlabs(str){var o=[];String(str||"").split(",").forEach(function(x){var m=x.split(":");var u=num(m[0]),f=num(m[1]);if(u>0&&m.length>1&&String(m[1]).trim()!=="")o.push({upto:u,fee:f});});o.sort(function(a,b){return a.upto-b.upto;});return o;}
+function baseFee(sub,sec){var sl=parseSlabs(sv("slabs",sec));for(var i=0;i<sl.length;i++){if(sub<sl[i].upto)return sl[i].fee;}return num(sv("fee",sec));}
+function nextFeeHint(sub,sec){var sl=parseSlabs(sv("slabs",sec));if(!sl.length)return null;
+  for(var i=0;i<sl.length;i++){if(sub<sl[i].upto){var nf=i+1<sl.length?sl[i+1].fee:num(sv("fee",sec));var fa2=num(sv("freeAbove",sec));if(fa2>0&&sl[i].upto>=fa2)return null;if(nf<sl[i].fee)return {left:sl[i].upto-sub,fee:nf};return null;}}return null;}
 function totals(){var sc=cartSec(),gs=cartGroups(),sub=gs.reduce(function(a,g){return a+g.sub;},0),fa=num(sv("freeAbove",sc));var free=fa>0&&sub>=fa;
   var fee=0,dist=null;
   gs.forEach(function(g){g.dist=(g.shop.loc&&S.coords)?distKm(g.shop.loc,S.coords):null;
-    g.fee=free?0:num(sv("fee",sc))+num(sv("perKm",sc))*Math.ceil(g.dist||0);fee+=g.fee;if(g.dist!=null&&(dist==null||g.dist>dist))dist=g.dist;});
+    g.fee=free?0:baseFee(g.sub,sc)+num(sv("perKm",sc))*Math.ceil(g.dist||0);fee+=g.fee;if(g.dist!=null&&(dist==null||g.dist>dist))dist=g.dist;});
   var pack=sub>0?num(sv("packaging",sc)):0;
   return {sub:sub,fee:fee,pack:pack,total:sub+fee+pack,free:free,dist:gs.length?dist:myDist(),groups:gs,shops:gs.length};}
 function coordsFromLink(u){var s=String(u||"");var m=s.match(/[?&](?:q|ll)=(-?\d+\.?\d*),(-?\d+\.?\d*)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null;}
@@ -1358,6 +1362,9 @@ function cartView(){
     h("div",{class:"row"},[h("span",{class:"sic"},[ic("truck")]),
       h("div",null,[left>0?h("span",null,["Add ",h("b",{text:rupee(left)})," more for FREE delivery"]):h("b",{text:"You get FREE delivery"})])]),
     h("div",{class:"meter"},[h("i",{style:"width:"+Math.min(100,Math.round(t.sub/fa*100))+"%"})])]);}
+  var nh=(!t.free&&t.shops===1)?nextFeeHint(t.sub,cartSec()):null;
+  if(nh){var pr2=h("div",{class:"small muted",style:"margin-top:8px"},["Add ",h("b",{text:rupee(nh.left)})," more to pay only ",h("b",{text:nh.fee?rupee(nh.fee):"no"})," delivery"+(nh.fee?"":" charge")]);
+    if(prog)prog.appendChild(pr2);else prog=h("div",{class:"strip col"},[pr2]);}
   var nt=h("textarea",{id:"nt",placeholder:"e.g. Call before coming, cut into small pieces",oninput:function(e){S.form.n=e.target.value;},text:S.form.n});
   return h("div",null,[pageBar("Cart"),h("main",null,[
     prog,
@@ -1772,6 +1779,10 @@ function settingsSec(sec){
   var food=sec==="food",nm=food?"Fast Food":"Grocery";
   function K(k){return food?"food"+k.charAt(0).toUpperCase()+k.slice(1):k;}
   var fee=numField("sf",sv("fee",sec)),perKm=numField("spk",sv("perKm",sec)),fa=numField("sfa",sv("freeAbove",sec)),pk=numField("sp",sv("packaging",sec)),mo=numField("sm",sv("minOrder",sec)),rad=numField("sr",sv("radius",sec));
+  var sl0=parseSlabs(sv("slabs",sec)),slU=[],slF=[];
+  for(var si=0;si<4;si++){slU.push(numField("slu"+si,sl0[si]?sl0[si].upto:0));slF.push(numField("slf"+si,sl0[si]?sl0[si].fee:0));}
+  var slRows=[0,1,2,3].map(function(i){return h("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px"},[
+    h("label",{class:"f","for":"slu"+i},["Order below ₹",slU[i]]),h("label",{class:"f","for":"slf"+i},["Delivery charge ₹",slF[i]])]);});
   var eta=h("input",{type:"text",id:"se",placeholder:"For example: 45 to 60 min",value:sv("eta",sec)||""});
   var nt=h("textarea",{id:"sx",placeholder:"For example: Sunday special, fresh stock from 8 AM",text:sv("notice",sec)||""});
   var st=h("input",{type:"text",id:"sst",maxlength:"60",placeholder:"For example: Delivery in 30 to 90 min",value:sv("stripTitle",sec)||""});
@@ -1780,7 +1791,9 @@ function settingsSec(sec){
     h("div",{class:"small muted",text:food?"These apply to Tusim Fast Food. Until you save here, Fast Food copies the Grocery values. If a cart has only Fast Food items, these are used. If it has any Grocery item, the Grocery values are used.":"These apply to Tusim Grocery."}),
     adminBanners(sec),
     h("div",{class:"card"},[h("h3",{text:nm+": delivery and charges"}),
-      h("label",{class:"f","for":"sf"},["Delivery charge in rupees (0 for free)",fee]),
+      h("div",{class:"small muted",text:"Delivery charge by order value: small orders pay more, bigger orders pay less. Example: below 100 pay 39, below 300 pay 20, below 499 pay 10. Leave a row at 0 to skip it."}),
+      h("div",null,slRows),
+      h("label",{class:"f","for":"sf"},["Delivery charge for orders above the last row (0 for free). If no rows are filled, this is the charge for every order.",fee]),
       h("label",{class:"f","for":"spk"},["Extra charge per km in rupees (0 for none)",perKm]),
       h("label",{class:"f","for":"sfa"},["Free delivery above this order amount (0 to turn off)",fa]),
       h("label",{class:"f","for":"sp"},["Packaging charge in rupees (0 for none)",pk]),
@@ -1792,7 +1805,7 @@ function settingsSec(sec){
       h("label",{class:"f","for":"sss"},["Line below the banner: small text",ss]),
       h("label",{class:"f","for":"sx"},["Offer or notice shown on the home page",nt])]),
     h("button",{class:"btn big",onclick:async function(){
-      var d={};d[K("fee")]=num(fee.value);d[K("perKm")]=num(perKm.value);d[K("freeAbove")]=num(fa.value);d[K("packaging")]=num(pk.value);d[K("minOrder")]=num(mo.value);d[K("radius")]=num(rad.value);
+      var d={};var sp2=[];for(var j=0;j<4;j++){var uu=num(slU[j].value),ff=num(slF[j].value);if(uu>0)sp2.push(uu+":"+ff);}d[K("slabs")]=sp2.join(",");d[K("fee")]=num(fee.value);d[K("perKm")]=num(perKm.value);d[K("freeAbove")]=num(fa.value);d[K("packaging")]=num(pk.value);d[K("minOrder")]=num(mo.value);d[K("radius")]=num(rad.value);
       d[K("eta")]=eta.value.trim();d[K("notice")]=nt.value.trim();d[K("stripTitle")]=st.value.trim();d[K("stripSub")]=ss.value.trim();
       try{await S.db.doc("settings/shop").merge(d);toast(nm+" settings saved");}catch(e){toast("Could not save.");}}},["Save "+nm+" settings"])]);
 }
