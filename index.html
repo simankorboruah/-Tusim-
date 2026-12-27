@@ -543,6 +543,9 @@ body[data-v="cats"]:not(.food) #bgl,body[data-v="orders"]:not(.food) #bgl,body[d
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #bgl{display:none!important}}
 html[data-theme="dark"] #bgl{display:none!important}
 body[data-v="orders"]:not(.food) .empty,body[data-v="cats"]:not(.food) .empty,body[data-v="cart"]:not(.food) .empty{border:0!important;background:transparent!important}
+.bbar .vcart{margin-left:auto;border:0;background:var(--navy);color:#fff;border-radius:14px;padding:8px 14px;display:flex;align-items:center;gap:8px;text-align:left;min-width:0}
+.bbar .vcart span{display:flex;flex-direction:column;line-height:1.15}.bbar .vcart b{font-size:14px}.bbar .vcart small{font-size:11px;opacity:.85;white-space:nowrap}
+body.food .bbar .vcart{background:#14154f}
 @keyframes vin{from{opacity:0}to{opacity:1}}
 #app.vin>*:not(.tabs){animation:vin .22s ease}
 .ghost{position:fixed;left:0;right:0;top:0;z-index:2;pointer-events:none;animation:gout .2s ease forwards}
@@ -1254,7 +1257,8 @@ function productView(){
   var sim=allProducts().filter(function(x){return x.id!==p.id&&secOf(x)===secOf(p);}).sort(function(a,b){return (b.cat===p.cat)-(a.cat===p.cat);}).slice(0,8);
   var bar=h("div",{class:"bbar"},[
     h("div",null,[h("b",{class:"bp",text:rupee(p.price)}),h("div",{class:"small muted",text:"per "+(p.unit==="pc"?"pack":"kg")})]),
-    out?h("span",{class:"pill bad",text:"Sold out today"}):(q?stepper(p):h("button",{class:"btn big grow",onclick:function(){setQty(p,st);}},[ic("cart"),"Add to cart"]))]);
+    out?h("span",{class:"pill bad",text:"Sold out today"}):(q?stepper(p):h("button",{class:"btn big grow",onclick:function(){setQty(p,st);}},[ic("cart"),"Add to cart"])),
+    (!out&&q&&cartCount())?h("button",{class:"vcart",onclick:function(){go("cart");}},[ic("cart"),h("span",null,[h("b",{text:"View cart"}),h("small",{text:cartCount()+(cartCount()===1?" item":" items")+" · "+rupee(totals().sub)})])]):null]);
   return h("div",{class:"pdp"},[
     h("div",{class:"pdp-top"},[h("button",{class:"round","aria-label":"Back",onclick:goBack},[svg(ICON.back)]),heartBtn(p)]),
     h("div",{class:"pdp-img"},[tileEl(p)]),
