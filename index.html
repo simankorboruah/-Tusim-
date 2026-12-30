@@ -802,7 +802,7 @@ function boot(){
   FBAPP=window.MM_MODE==="customer"?firebase.initializeApp(window.FIREBASE_CONFIG):firebase.initializeApp(window.FIREBASE_CONFIG,window.MM_MODE);
   S.db=makeFirebaseDb(FBAPP.firestore());
   try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck(FBAPP).activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");}
-  try{if(window.MM_MODE==="admin"&&window.APPCHECK_KEY&&firebase.appCheck){S.ac="checking";firebase.appCheck(FBAPP).getToken(true).then(function(r){S.ac=r&&r.token?"ok":"no token";render();}).catch(function(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");render();});}else if(!window.firebase.appCheck){S.ac="error: App Check script not loaded";}}catch(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");}
+  try{if(window.MM_MODE==="admin"&&window.APPCHECK_KEY&&firebase.appCheck){S.ac="checking";firebase.appCheck(FBAPP).getToken(true).then(function(r){S.ac=r&&r.token?"ok":"no token";render();}).catch(function(e){S.ac="error: "+(e&&((e.code||"")+" "+(e.message||""))||"unknown");render();});try{firebase.appCheck(FBAPP).onTokenChanged(function(t){if(t&&t.token){S.ac="ok";render();}},function(e){S.ac="error: "+(e&&((e.code||"")+" "+(e.message||""))||"unknown");render();});}catch(e2){}}else if(!window.firebase.appCheck){S.ac="error: App Check script not loaded";}}catch(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");}
   FBA().languageCode="en";
   var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
   try{
