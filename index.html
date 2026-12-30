@@ -529,6 +529,11 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 
 .btn.dang{color:#b42318;border-color:#f1b8b2}
 
+.skel{border-radius:14px;background:linear-gradient(90deg,#e9ece9 25%,#f5f7f5 50%,#e9ece9 75%);background-size:200% 100%;animation:skelmv 1.2s linear infinite}
+.skel.card{height:190px}.skel.row{height:84px}
+@keyframes skelmv{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
 /*SKYBG*/
 @media (prefers-color-scheme:light){html:not([data-theme="dark"]) body[data-v="cats"]:not(.food),html:not([data-theme="dark"]) body[data-v="orders"]:not(.food),html:not([data-theme="dark"]) body[data-v="me"]:not(.food),html:not([data-theme="dark"]) body[data-v="cart"]:not(.food){background:#f6f9ff}
 html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .pbar{background:transparent;border-color:transparent}
@@ -733,10 +738,10 @@ function startSubs(){
   S.productsLoaded=S.products.length>0;
   var mode=window.MM_MODE,uid=S.uid;
   function sub(ref,cb,err){unsubs.push(ref.onSnapshot(cb,err||function(){}));}
-  var t=setTimeout(function(){S.productsLoaded=true;render();},10000);
+  var t=setTimeout(function(){S.productsLoaded=true;if(!S.products.length)S.netSlow=true;render();},10000);
   sub(S.db.collection("products"),function(snap){clearTimeout(t);
     S.products=colList(snap).sort(function(a,b){return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name));});
-    S.productsLoaded=true;saveCL("mm_c_prod",S.products);render();},function(){S.productsLoaded=true;render();});
+    S.netSlow=false;S.productsLoaded=true;saveCL("mm_c_prod",S.products);render();},function(){S.productsLoaded=true;if(!S.products.length)S.netSlow=true;render();});
   sub(S.db.doc("settings/shop"),function(d){if(d.exists){S.settings=Object.assign(S.settings,d.data());if(window.MM_MODE==="customer"&&!saveC("mm_c_set",S.settings)){var q=Object.assign({},S.settings);delete q.bannerPhoto;saveC("mm_c_set",q);}}render();});
   sub(S.db.doc("settings/announce"),function(d){S.ann=d.exists?d.data():null;if(window.MM_MODE==="customer")render();});
   sub(S.db.collection("sellers"),function(snap){S.sellers={};colList(snap).forEach(function(x){S.sellers[x.id]=x;});if(window.MM_MODE==="customer")saveC("mm_c_sell",S.sellers);render();});
@@ -765,7 +770,7 @@ var FBAPP=null;function FBA(){return (FBAPP||firebase).auth();}function FBS(){re
 function ph10(p){return String(p||"").replace(/\D/g,"").slice(-10);}
 async function isPhoneBlocked(list){
   for(var i=0;i<list.length;i++){var p=ph10(list[i]);if(p.length!==10)continue;
-    try{var d=await S.db.doc("blocked/"+p).get();if(d&&d.exists)return true;}catch(e){}}
+    try{var d=await withTimeout(S.db.doc("blocked/"+p).get(),8000);if(d&&d.exists)return true;}catch(e){}}
   return false;
 }
 function applyUser(user){
@@ -811,6 +816,17 @@ function boot(){
   if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
 }
 
+function withTimeout(pr,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:"timeout"});},ms);Promise.resolve(pr).then(function(v){clearTimeout(t);res(v);},function(e){clearTimeout(t);rej(e);});});}
+/* Show items in small groups. A "Show more" button adds the next group without reloading the page. */
+function pager(list,build,cls,step){
+  step=step||20;var shown=0,box=h("div",{class:cls||""}),btn=h("button",{class:"btn ghost block",type:"button",style:"margin-top:12px"});
+  var wrap=h("div",null,[box,btn]);
+  function more(){list.slice(shown,shown+step).forEach(function(x){box.appendChild(build(x));});shown=Math.min(list.length,shown+step);
+    btn.hidden=shown>=list.length;btn.textContent="Show more ("+(list.length-shown)+" more)";}
+  btn.addEventListener("click",more);more();return wrap;}
+function skelGrid(food){var a=[];for(var i=0;i<(food?5:6);i++)a.push(h("div",{class:food?"skel row":"skel card"}));return h("div",{class:food?"flist":"grid2","aria-label":"Loading"},a);}
+function netSlowBox(){return h("div",{class:"empty"},[h("b",{text:"Internet is slow or off"}),h("span",{text:"The menu could not load. Please check your internet and try again."}),
+  h("button",{class:"btn",type:"button",onclick:function(){S.netSlow=false;S.productsLoaded=false;startSubs();render();}},["Try again"])]);}
 async function placeOrder(form){
   var lines=cartLines();var t=totals();
   var id="MM"+Date.now().toString(36).toUpperCase();
@@ -834,9 +850,9 @@ async function placeOrder(form){
           note:form.note||"",status:"New",cuid:S.uid,dboy:"",dname:"",dphone:"",ts:o.ts,ts2:o.ts});
         b.set("drops/"+sid,{orderId:id,cuid:S.uid,dboy:"",name:o.name,phone:o.phone,address:o.address,mapLink:o.mapLink||"",lat:drop?drop.lat:null,lng:drop?drop.lng:null});
       });
-      await b.commit();saved=true;
+      await withTimeout(b.commit(),15000);saved=true;
     }catch(e){
-      try{await S.db.doc("orders/"+S.uid).merge({orders:ob});saved=true;}catch(e2){saved=false;}
+      if(!(e&&e.code==="timeout")){try{await withTimeout(S.db.doc("orders/"+S.uid).merge({orders:ob}),10000);saved=true;}catch(e2){saved=false;}}
     }
   }
   S.myOrders[id]=o;lsSet("mm_orders",S.myOrders);
@@ -1175,7 +1191,8 @@ function foodList(prods){
   var list=prods.filter(vfOk);
   if(!list.length)return emptyBox("No items match this filter.");
   var by={},order=[];list.forEach(function(p){if(!by[p.cat]){by[p.cat]=[];order.push(p.cat);}by[p.cat].push(p);});
-  return h("div",{class:"flist"},order.map(function(c){return h("div",null,[h("h3",{class:"fcat",text:c+" ("+by[c].length+")"})].concat(by[c].map(foodRow)));}));
+  var ent=[];order.forEach(function(c){ent.push({hd:c+" ("+by[c].length+")"});by[c].forEach(function(p){ent.push({p:p});});});
+  return pager(ent,function(e){return e.hd?h("h3",{class:"fcat",text:e.hd}):foodRow(e.p);},"flist");
 }
 function vegChips(){
   function c(id,label){return h("button",{class:"chip",type:"button","aria-pressed":S.vf===id,onclick:function(){S.vf=(S.vf===id?"all":id);render();}},[label]);}
@@ -1211,12 +1228,13 @@ function picksRow(prods){
 function shopView(){
   var prods=modeProds(),cats=catList(prods),s=S.settings,food=S.mode==="food";
   var d=myDist();
-  var sr=h("div",{class:food?"flist":"grid2",hidden:true});
+  var sr=h("div",{hidden:true});
   var q=h("input",{type:"text",class:"sbox",placeholder:food?"Search momos, rolls, chowmein":"Search vegetables, chicken, fish, eggs",autocomplete:"off","aria-label":"Search"});
   var mine=Object.values(S.myOrders).map(liveOrder).sort(function(a,b){return b.ts-a.ts;});
   var closed=s.shopOpen===false?h("div",{class:"note",text:"We are closed right now. You can look at the menu. Orders open soon."}):null;
   var last=null;
-  var empty=!S.productsLoaded?h("div",{class:"empty",text:"Loading the menu"}):
+  var empty=!S.productsLoaded?skelGrid(food):
+      (!prods.length&&S.netSlow)?netSlowBox():
       !prods.length?(food?foodSoon():h("div",{class:"empty"},[h("b",{text:"The menu is being set up"}),h("span",{text:"Please check back soon."}),
           S.isAdmin?h("button",{class:"btn",onclick:function(){S.view="admin";S.adminTab="menu";S.adminSec="all";render();}},["Open admin menu"]):null])):null;
   var home=food?h("div",{class:"stack"},[
@@ -1231,15 +1249,18 @@ function shopView(){
     sv("notice")?h("div",{class:"ok",text:sv("notice")}):null,
     last,
     cats.length?h("div",{class:"sec"},[h("h2",{text:"Shop by category"}),h("div",{class:"cgrid"},cats.map(function(x){return catTile(x.c,null);}))]):null,
-    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||h("div",{class:"grid2"},prods.map(productCard))])
+    h("div",{class:"sec"},[h("h2",{text:"Fresh today"}),empty||pager(prods,productCard,"grid2")])
   ]);
+  var qt=null;
   q.addEventListener("input",function(){
-    var t=q.value.trim().toLowerCase();sr.textContent="";
-    if(!t){sr.hidden=true;home.hidden=false;return;}
-    var m=prods.filter(function(p){return (p.name+" "+p.cat+" "+(p.cut||"")+" "+(p.desc||"")).toLowerCase().indexOf(t)>=0;});
-    home.hidden=true;sr.hidden=false;
-    if(!m.length)sr.appendChild(h("div",{class:"empty",style:"grid-column:1/-1",text:"Nothing found. Try another word."}));
-    m.forEach(function(p){sr.appendChild(food?foodRow(p):productCard(p));});
+    clearTimeout(qt);qt=setTimeout(function(){
+      var t=q.value.trim().toLowerCase();sr.textContent="";
+      if(!t){sr.hidden=true;home.hidden=false;return;}
+      var m=prods.filter(function(p){return (p.name+" "+p.cat+" "+(p.cut||"")+" "+(p.desc||"")).toLowerCase().indexOf(t)>=0;});
+      home.hidden=true;sr.hidden=false;
+      if(!m.length)sr.appendChild(h("div",{class:"empty",style:"grid-column:1/-1",text:"Nothing found. Try another word."}));
+      else sr.appendChild(pager(m,function(p){return food?foodRow(p):productCard(p);},food?"flist":"grid2"));
+    },250);
   });
   var hd=h("div",{class:"hd"},[
     h("div",{class:"hd-row"},[h("div",{class:"brand w"},[h("img",{class:"bmark",src:TIN_MARK_W,alt:""}),food?h("span",{class:"bnm fd"},[h("span",{class:"bt"},["Tusim Fast Food"])]):(s.shopName||"Tusim")]),h("div",{class:"sp"}),
@@ -1263,12 +1284,12 @@ function catsView(){
 function catView(){
   var list=modeProds().filter(function(p){return p.cat===S.cat;});
   var body=!list.length?emptyBox("Nothing in this category yet.","Back to home",function(){S.stack=[];S.view="shop";render();}):
-    S.mode==="food"?h("div",{class:"stack"},[vegChips(),h("div",{class:"flist"},list.filter(vfOk).map(foodRow))]):h("div",{class:"grid2"},list.map(productCard));
+    S.mode==="food"?h("div",{class:"stack"},[vegChips(),pager(list.filter(vfOk),foodRow,"flist")]):pager(list,productCard,"grid2");
   return h("div",null,[pageBar(S.cat),h("main",null,[body])]);
 }
 function wishView(){
   var list=allProducts().filter(function(p){return S.wish[p.id]&&secOf(p)===S.mode;});
-  return h("div",null,[pageBar("Wishlist"),h("main",null,[list.length?h("div",{class:"grid2"},list.map(productCard)):emptyBox("Tap the heart on an item to save it here.","Browse items",function(){S.stack=[];S.view="shop";render();})])]);
+  return h("div",null,[pageBar("Wishlist"),h("main",null,[list.length?pager(list,productCard,"grid2"):emptyBox("Tap the heart on an item to save it here.","Browse items",function(){S.stack=[];S.view="shop";render();})])]);
 }
 
 /* ---------- product page ---------- */
