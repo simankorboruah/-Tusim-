@@ -1343,8 +1343,8 @@ function locBlock(ml){
     setCoords({lat:+la,lng:+lo});reverseArea();
     chk.href=S.locLink;chk.hidden=false;help.hidden=true;reset();
     var acc=Math.round(pos.coords.accuracy);
-    S.locMsg=acc>50?"Location saved but not exact enough (about "+acc+" m). For a better pin, turn ON Location (GPS) and Google Location Accuracy in phone settings, go near a window or outside, wait a few seconds and tap Update my location again.":"Location saved, accurate to about "+acc+" m. Tap Check my pin to confirm.";
-    st.className=acc>50?"note":"ok";st.textContent=S.locMsg;
+    S.locMsg=acc>132?"Location saved but not exact enough (about "+acc+" m). Turn ON Location (GPS) and Google Location Accuracy in phone settings, go near a window or outside, wait a few seconds and tap Update my location again.":"Location saved, accurate to about "+acc+" m. Tap Check my pin to confirm.";
+    st.className=acc>132?"note":"ok";st.textContent=S.locMsg;
     if(S.view==="checkout"||S.view==="shop")render();}
   btn.addEventListener("click",function(){
     if(!navigator.geolocation){fail(0);return;}
@@ -1355,7 +1355,7 @@ function locBlock(ml){
         navigator.geolocation.getCurrentPosition(good,function(e){fail(e&&e.code);},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});}}
     watchId=navigator.geolocation.watchPosition(function(pos){
       if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;
-      if(pos.coords.accuracy<=30)finish();
+      if(pos.coords.accuracy<=50)finish();
     },function(e){if(e&&e.code===1){done=true;if(watchId!=null)navigator.geolocation.clearWatch(watchId);clearTimeout(timer);fail(1);}},{enableHighAccuracy:true,timeout:30000,maximumAge:0});
     timer=setTimeout(finish,25000);
   });
