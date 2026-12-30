@@ -676,7 +676,7 @@ function ordersFlat(){
   out.sort(function(a,b){return (b.ts||0)-(a.ts||0);});return out;
 }
 S.allOrdersDocs=[];
-S.sellers={};S.subs=[];S.subIdx={};S.banners=[];S.sx={};S.dx={};S.ax={sellers:[],dboys:[],sellerp:{}};
+S.sellers={};S.subs=[];S.subIdx={};S.banners=[];S.sx={};S.dx={};S.ax={sellers:[],dboys:[],sellerp:{},blocked:{}};
 (function(){if(location.hash)return;var p=lsGet("mm_c_prod",null);if(p&&p.length){S.products=p;S.productsLoaded=true;}var sl=lsGet("mm_c_sell",null);if(sl)S.sellers=sl;var b=lsGet("mm_c_ban",null);if(b&&b.length)S.banners=b;var st=lsGet("mm_c_set",null);if(st)Object.assign(S.settings,st);})();
 
 /* In-memory stand-in for the shop database, used only when this file is opened on its own as a demo. */
@@ -749,6 +749,7 @@ function startSubs(){
     sub(S.db.collection("suborders"),function(snap){S.subs=colList(snap);reindexSubs();render();});
     sub(S.db.collection("sellerp"),function(snap){S.ax.sellerp={};colList(snap).forEach(function(x){S.ax.sellerp[x.id]=x;});render();});
     sub(S.db.collection("dboys"),function(snap){S.ax.dboys=colList(snap);render();});
+    sub(S.db.collection("blocked"),function(snap){S.ax.blocked={};colList(snap).forEach(function(x){S.ax.blocked[x.id]=x;});render();});
   }else if(mode==="seller"){
     sub(S.db.doc("sellerp/"+uid),function(d){S.sx.priv=d.exists?d.data():null;S.sx.loaded=true;render();});
     sub(S.db.collection("suborders").where("sellerId","==",uid),function(snap){S.subs=colList(snap);reindexSubs();render();});
@@ -760,6 +761,13 @@ function startSubs(){
   }
 }
 function roleSuffix(m){return m==="seller"?"@seller.tusim.app":"@delivery.tusim.app";}
+var FBAPP=null;function FBA(){return (FBAPP||firebase).auth();}function FBS(){return (FBAPP||firebase).firestore();}
+function ph10(p){return String(p||"").replace(/\D/g,"").slice(-10);}
+async function isPhoneBlocked(list){
+  for(var i=0;i<list.length;i++){var p=ph10(list[i]);if(p.length!==10)continue;
+    try{var d=await S.db.doc("blocked/"+p).get();if(d&&d.exists)return true;}catch(e){}}
+  return false;
+}
 function applyUser(user){
   unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
   var mode=window.MM_MODE;
@@ -772,7 +780,7 @@ function applyUser(user){
     S.dbOk=true;S.ready=true;startSubs();render();return;
   }
   var google=!user.isAnonymous&&mail&&mail===String(window.ADMIN_EMAIL||"").toLowerCase();
-  if(!user.isAnonymous&&!google){try{firebase.auth().signOut();}catch(e){}return;}
+  if(!user.isAnonymous&&!google){try{FBA().signOut();}catch(e){}return;}
   S.uid=user.uid;
   S.isAdmin=!!google&&mode==="admin";
   if(user.isAnonymous){S.profile=mode==="admin"?null:lsGet("mm_profile",null);}
@@ -791,13 +799,13 @@ function boot(){
   if(!window.firebase||!window.FIREBASE_CONFIG||String(window.FIREBASE_CONFIG.apiKey||"").indexOf("PASTE")===0){
     S.ready=true;S.setup=true;render();return;
   }
-  firebase.initializeApp(window.FIREBASE_CONFIG);
-  S.db=makeFirebaseDb(firebase.firestore());
-  try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck().activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){}
-  firebase.auth().languageCode="en";
+  FBAPP=window.MM_MODE==="customer"?firebase.initializeApp(window.FIREBASE_CONFIG):firebase.initializeApp(window.FIREBASE_CONFIG,window.MM_MODE);
+  S.db=makeFirebaseDb(FBAPP.firestore());
+  try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck(FBAPP).activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){}
+  FBA().languageCode="en";
   var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
   try{
-    firebase.auth().onAuthStateChanged(function(u){clearTimeout(authTimer);S.authSlow=false;applyUser(u);},function(){clearTimeout(authTimer);S.ready=true;render();});
+    FBA().onAuthStateChanged(function(u){clearTimeout(authTimer);S.authSlow=false;applyUser(u);},function(){clearTimeout(authTimer);S.ready=true;render();});
   }catch(e){clearTimeout(authTimer);S.ready=true;render();}
   if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
 }
@@ -981,7 +989,7 @@ function loginView(){
     var gb=h("button",{class:"btn block",type:"button"},["Login with Google"]);
     gb.addEventListener("click",function(){
       err.textContent="";gb.disabled=true;
-      firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(){gb.disabled=false;}).catch(function(e){
+      FBA().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(){gb.disabled=false;}).catch(function(e){
         gb.disabled=false;err.textContent=(e&&e.code==="auth/popup-blocked")?"Allow pop-ups for this site, then try again.":"Could not login with Google. Try again.";});
     });
     return h("div",{class:"login"},[h("div",{class:"card"},[
@@ -999,9 +1007,9 @@ function loginView(){
     if(!/^[6-9]\d{9}$/.test(p)){err.textContent="Enter a valid 10 digit Indian mobile number.";return;}
     err.textContent="";btn.disabled=true;
     lsSet("mm_name",n);lsSet("mm_profile",{name:n,phone:p});
-    var cu=firebase.auth().currentUser;
-    var go2=cu?Promise.resolve():firebase.auth().signInAnonymously();
-    go2.then(function(){playSplash(n);applyUser(firebase.auth().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
+    var cu=FBA().currentUser;
+    var go2=cu?Promise.resolve():FBA().signInAnonymously();
+    go2.then(function(){playSplash(n);applyUser(FBA().currentUser);}).catch(function(){btn.disabled=false;err.textContent="Could not start. Check your internet and try again.";});
   });
   var aw=svg('<g></g>');
   (function(){var N=9,W=360,SW=W/N,Hh=64,s="";for(var i=0;i<N;i++){var x=i*SW;s+='<path d="M'+x+' 0H'+(x+SW)+'V'+Hh+'A'+(SW/2)+' '+(SW/2)+' 0 0 1 '+x+' '+Hh+'Z" fill="'+(i%2?"#ffffff":"#0b5bd3")+'"/>';}
@@ -1258,7 +1266,7 @@ function catView(){
   return h("div",null,[pageBar(S.cat),h("main",null,[body])]);
 }
 function wishView(){
-  var list=allProducts().filter(function(p){return S.wish[p.id];});
+  var list=allProducts().filter(function(p){return S.wish[p.id]&&secOf(p)===S.mode;});
   return h("div",null,[pageBar("Wishlist"),h("main",null,[list.length?h("div",{class:"grid2"},list.map(productCard)):emptyBox("Tap the heart on an item to save it here.","Browse items",function(){S.stack=[];S.view="shop";render();})])]);
 }
 
@@ -1411,7 +1419,7 @@ function checkoutView(){
   var rp=h("input",{type:"tel",id:"rp",inputmode:"numeric",maxlength:"10",placeholder:"Receiver 10 digit mobile",value:S.form.rp,oninput:function(e){S.form.rp=e.target.value.replace(/\D/g,"");}});
   var err=h("div",{class:"err",role:"alert"});
   function who(v){return h("button",{class:"seg2","aria-pressed":S.form.who===v,onclick:function(){S.form.who=v;render();}},[v==="me"?"For me":"For someone else"]);}
-  var btn=h("button",{class:"btn big grow",disabled:S.settings.shopOpen===false,onclick:function(){
+  var btn=h("button",{class:"btn big grow",disabled:S.settings.shopOpen===false,onclick:async function(){
     var a=addr.value.trim(),m=ml.value.trim();
     if(other){if(rn.value.trim().length<2){err.textContent="Enter the receiver name.";return;}if(!/^[6-9]\d{9}$/.test(rp.value)){err.textContent="Enter a valid 10 digit receiver mobile number.";return;}}
     if(!m&&!S.coords){err.textContent="Tap Use my current location so the shop gets your exact pin.";return;}
@@ -1423,6 +1431,9 @@ function checkoutView(){
     if(t.sub<num(sv("minOrder",cartSec()))){err.textContent="Minimum order is "+rupee(sv("minOrder",cartSec()))+".";return;}
     var cl=cartGroups().filter(function(g){return shopClosedNow(g.shop.id);});
     if(cl.length){err.textContent=cl[0].shop.name+" is closed now. "+shopClosedNow(cl[0].shop.id)+". Please remove its items or order later.";return;}
+    err.textContent="";btn.disabled=true;
+    var blk=await isPhoneBlocked([S.profile.phone,other?rp.value:""]);btn.disabled=false;
+    if(blk){err.textContent="Sorry, we cannot take orders from this number right now. Please call Tusim customer care.";return;}
     lsSet("mm_addr",a);
     placeOrder({address:a,mapLink:m||(S.coords?"https://www.google.com/maps?q="+S.coords.lat+","+S.coords.lng:""),note:S.form.n.trim(),
       who:other?"other":"me",rname:rn.value.trim(),rphone:rp.value});
@@ -1483,6 +1494,10 @@ function orderCard(o,admin){
     kids.push(h("div",{class:"row"},[
       h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:mapUrl||mapsSearch(o.address)},[mapUrl?"Open customer pin":"Search address on map"]),
       h("a",{class:"btn ghost sm",href:"tel:"+o.phone},["Call"])]));
+    var ords=[o.phone];if(o.who==="other"&&o.orderedBy)ords.unshift(String(o.orderedBy).split("·").pop());
+    var bp=ph10(ords[0]),isB=!!(S.ax.blocked||{})[bp];
+    if(bp.length===10)kids.push(isB?h("div",{class:"row"},[h("span",{class:"pill bad",text:"Customer blocked"}),h("button",{class:"btn soft sm",type:"button",onclick:function(){unblockPhone(bp);}},["Unblock"])]):
+      h("div",{class:"row"},[confirmBtn("Block this customer","ghost dang sm",function(){blockPhones(ords,o.name);})]));
   }
   return h("div",{class:"card order"},kids);
 }
@@ -1516,7 +1531,7 @@ function helpView(){
     ["An item is damaged or missing","Check your items at the door. Refuse a damaged or wrong item and you pay nothing for it. For a problem later, call or message the shop within 24 hours."],
     ["Why can't I order from my area?","Each shop delivers only up to a set distance. Set your correct location on the Home screen and try again."]
   ];
-  var links=[["info","About Tusim","Who we are","/about"],["mail","Contact us","Phone, WhatsApp, email","/contact"],["lock","Privacy policy","How we use your details","/privacy"],["doc","Terms of use","Rules for using Tusim","/terms"]];
+  var links=[["truck","Delivery policy","Areas, time and charges","/delivery-policy"],["doc","Refund and cancellation","Cancel, missing or damaged items","/refund-policy"],["info","About Tusim","Who we are","/about"],["mail","Contact us","Phone, WhatsApp, email","/contact"],["lock","Privacy policy","How we use your details","/privacy"],["doc","Terms of use","Rules for using Tusim","/terms"]];
   return h("div",null,[pageBar("Help and support"),h("main",null,[
     h("div",{class:"hlphero"},[
       h("b",{text:"We are here to help"}),
@@ -1555,8 +1570,8 @@ function openAddress(){
 async function deleteAccount(){
   try{
     if(S.db&&S.uid){try{await S.db.doc("orders/"+S.uid).delete();}catch(e){}}
-    var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
-    if(cu){try{await cu.delete();}catch(e){try{await firebase.auth().signOut();}catch(e2){}}}
+    var cu=window.firebase&&firebase.auth&&FBA().currentUser;
+    if(cu){try{await cu.delete();}catch(e){try{await FBA().signOut();}catch(e2){}}}
   }catch(e){}
   ["mm_profile","mm_name","mm_cart","mm_orders","mm_addr","mm_loc","mm_coords","mm_area","mm_wish","mm_inotes","mm_locskip","mm_notifskip","mm_intro_day"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   S.profile=null;S.cart={};S.myOrders={};S.wish={};S.inotes={};S.coords=null;S.area="";S.locLink="";S.form={a:"",n:"",who:"me",rn:"",rp:""};S.stack=[];S.view="shop";render();
@@ -1582,7 +1597,7 @@ async function enableNotif(){
     }catch(x){e1=x;}
     if(!tok){try{tok=await firebase.messaging().getToken({vapidKey:vk});}catch(x2){throw e1||x2;}}
     if(!tok){toast("Could not turn on notifications. Try again.");return;}
-    await firebase.firestore().doc("tokens/"+S.uid).set({token:tok,name:(S.profile&&S.profile.name)||"",phone:(S.profile&&S.profile.phone)||"",ts:Date.now()});
+    await FBS().doc("tokens/"+S.uid).set({token:tok,name:(S.profile&&S.profile.name)||"",phone:(S.profile&&S.profile.phone)||"",ts:Date.now()});
     lsSet("mm_push",true);toast("Notifications are on");render();
   }catch(e){
     var c=String((e&&(e.code||e.message))||e);
@@ -1707,12 +1722,18 @@ function adminProdRow(p){
 }
 function openEditor(p0,secDef){
   var isNew=!p0;
-  if(isNew&&window.MM_MODE==="seller"&&!sellerHasLoc()){toast("Set your shop location first.");return;}
+  var selr=window.MM_MODE==="seller";
+  if(selr){var sh0=S.sellers[S.uid]||{};
+    if(!sh0.approved){toast("You can add or edit items after Tusim approves your shop.");return;}
+    if(isNew&&!sellerHasLoc()){toast("Set your shop location first.");return;}
+    var sc=(p0?secOf(p0):(secDef||"grocery"));
+    if(sc==="food"&&!sellerFssaiOk()){toast("Add your FSSAI number in the Account tab first.");return;}
+    if(isNew&&!sellerCan(sc)){toast("Your shop is not set for this section.");return;}}
   var p=p0?Object.assign({},p0):{name:"",cat:"Chicken",price:"",unit:"kg",cut:"",desc:"",shelf:"Cook within 24 hours",inStock:true,photo:"",section:secDef||(S.adminSec==="food"?"food":"grocery"),veg:true};
   var photo=p.photo||"";
-  var secSel=h("select",{id:"esec"},[h("option",{value:"grocery",text:"Tusim Grocery"}),h("option",{value:"food",text:"Tusim Fast Food"})]);secSel.value=secOf(p);
+  var secSel=h("select",{id:"esec"},[h("option",{value:"grocery",text:"Tusim Grocery"}),h("option",{value:"food",text:"Tusim Fast Food"})]);secSel.value=secOf(p);if(selr)secSel.disabled=true;
   var vegSel=h("select",{id:"evg"},[h("option",{value:"1",text:"Veg (green mark)"}),h("option",{value:"0",text:"Non-veg (red mark)"})]);vegSel.value=p.veg===false?"0":"1";
-  var cats=Array.from(new Set(["Chicken","Mutton","Fish","Eggs & More","Vegetables","Fruits","Dairy","Staples"].concat(S.products.map(function(x){return x.cat;}))));
+  var cats=Array.from(new Set((secOf(p)==="food"?["Momos","Rolls","Chowmein","Burgers","Snacks","Drinks"]:["Chicken","Mutton","Fish","Eggs & More","Vegetables","Fruits","Dairy","Staples"]).concat(S.products.filter(function(x){return secOf(x)===secOf(p);}).map(function(x){return x.cat;}))));
   var nm=h("input",{type:"text",id:"en",value:p.name||""});
   var ct=h("input",{type:"text",id:"ec",value:p.cat||"",setAttribute:null,list:"ecl"});
   var dl=h("datalist",{id:"ecl"},cats.map(function(c){return h("option",{value:c});}));
@@ -1773,7 +1794,7 @@ async function loadStarter(){
   catch(e){toast("Could not load. Try again.");}
 }
 async function copyTokens(){
-  try{var snap=await firebase.firestore().collection("tokens").get();var t=snap.docs.map(function(d){return d.data().token;}).filter(Boolean);
+  try{var snap=await FBS().collection("tokens").get();var t=snap.docs.map(function(d){return d.data().token;}).filter(Boolean);
     if(!t.length){toast("No customer has turned on notifications yet.");return;}
     try{await navigator.clipboard.writeText(t.join("\n"));toast(t.length+" tokens copied");}catch(e){window.prompt&&0;toast("Could not copy. "+t.length+" customers are subscribed.");}
   }catch(e){toast("Could not read tokens. Update the Firebase rules.");}
@@ -1864,7 +1885,7 @@ function render(){
   if(window.MM_MODE==="seller"||window.MM_MODE==="delivery"){renderRole(root);return;}
   document.body.classList.remove("role-seller","role-delivery");
   if(window.MM_MODE==="admin"&&S.profile&&!S.isAdmin){
-    root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},!S.ready?[h("span",{text:"Loading"})]:[h("b",{text:"This page is for the shop owner only"}),h("span",{text:"This Google account is not the shop owner."}),h("button",{class:"btn",onclick:function(){firebase.auth().signOut();}},["Sign out"])])]));
+    root.appendChild(h("div",{class:"wrap",style:"padding-top:24px"},[h("div",{class:"empty"},!S.ready?[h("span",{text:"Loading"})]:[h("b",{text:"This page is for the shop owner only"}),h("span",{text:"This Google account is not the shop owner."}),h("button",{class:"btn",onclick:function(){FBA().signOut();}},["Sign out"])])]));
     return;
   }
   if(!S.profile){root.appendChild(h("div",{class:"wrap"},[loginView()]));return;}
@@ -1979,7 +2000,7 @@ function openSoundSettings(){
 function rtab(id,label,icon,badge){
   return h("button",{class:"tab","aria-current":S.view===id?"page":null,onclick:function(){S.view=id;render();window.scrollTo(0,0);}},[svg(ICON[icon]),label,badge?h("span",{class:"badge",text:String(badge)}):null]);
 }
-function roleLogout(){try{firebase.auth().signOut();}catch(e){}S.authTab="login";S.uid=null;S.profile=null;S.sx={};S.dx={};S.subs=[];reindexSubs();render();}
+function roleLogout(){try{FBA().signOut();}catch(e){}S.authTab="login";S.uid=null;S.profile=null;S.sx={};S.dx={};S.subs=[];reindexSubs();render();}
 function roleEmail(role,phone){return phone+roleSuffix(role);}
 function loginEmail(role,v){v=String(v||"").trim().toLowerCase();return /^\d{10}$/.test(v)?roleEmail(role,v):v;}
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);}
@@ -1992,7 +2013,7 @@ function openForgot(role){
     if(!validEmail(v)){err.textContent="Enter the email address you used to register.";return;}
     if(v.indexOf("@seller.tusim.app")>0||v.indexOf("@delivery.tusim.app")>0){err.textContent="Enter your real email address.";return;}
     go.disabled=true;
-    firebase.auth().sendPasswordResetEmail(v).then(function(){go.disabled=false;msg.textContent="Done. If this email is registered, a link to set a new password has been sent. Check your Spam folder too.";}).catch(function(e){go.disabled=false;
+    FBA().sendPasswordResetEmail(v).then(function(){go.disabled=false;msg.textContent="Done. If this email is registered, a link to set a new password has been sent. Check your Spam folder too.";}).catch(function(e){go.disabled=false;
       err.textContent=(e&&e.code==="auth/invalid-email")?"That email address is not valid.":(e&&e.code==="auth/too-many-requests")?"Too many tries. Wait a few minutes.":"Could not send. Check your internet and try again.";});
   });
   var sheet=h("div",{class:"sheet",role:"dialog","aria-label":"Forgot password",onclick:function(e){if(e.target===sheet)sheet.remove();}},[h("div",{class:"panel"},[
@@ -2031,7 +2052,7 @@ function roleAuthView(role,complete){
       var id=lid.value.trim().toLowerCase();if(!(/^[6-9]\d{9}$/.test(id)||validEmail(id))){err.textContent="Enter your email or 10 digit mobile number.";return;}
       if(pw.value.length<6){err.textContent="Enter your password.";return;}
       err.textContent="";b.disabled=true;
-      firebase.auth().signInWithEmailAndPassword(loginEmail(role,id),pw.value).then(function(){b.disabled=false;}).catch(function(e){b.disabled=false;err.textContent=authErr(e,role);});
+      FBA().signInWithEmailAndPassword(loginEmail(role,id),pw.value).then(function(){b.disabled=false;}).catch(function(e){b.disabled=false;err.textContent=authErr(e,role);});
     });
     kids.push(h("label",{class:"f","for":"rli"},["Email or mobile number",lid]),h("label",{class:"f","for":"rpw"},["Password",pw]),
       h("button",{class:"linkbtn",type:"button",onclick:function(){openForgot(role);}},["Forgot password?"]),err,b);
@@ -2046,10 +2067,14 @@ function roleAuthView(role,complete){
   var submit=h("button",{class:"btn block big",type:"button"},["Register"]);
   var extra,read;
   if(seller){
+    var kind="",fs=h("input",{type:"tel",id:"rfs",inputmode:"numeric",maxlength:"14",placeholder:"14 digit FSSAI licence number"});
+    var fsBox=h("div",{class:"stack",style:"gap:6px;display:none"},[h("label",{class:"f","for":"rfs"},["FSSAI licence number (required for Fast Food)",fs]),h("div",{class:"small muted",text:"Food sellers need an FSSAI licence or registration. Enter the 14 digit number. You cannot add Fast Food items without it."})]);
+    var kindRow=h("div",{class:"chips"});
+    function drawKind(){kindRow.textContent="";[["grocery","Grocery"],["food","Fast Food"]].forEach(function(o){kindRow.appendChild(h("button",{class:"chip",type:"button","aria-pressed":kind===o[0],onclick:function(){kind=o[0];fsBox.style.display=kind==="food"?"grid":"none";drawKind();}},[o[1]]));});}drawKind();
     var shop=h("input",{type:"text",id:"rsh",placeholder:"Shop name"}),owner=h("input",{type:"text",id:"row",placeholder:"Owner name"}),addr=h("textarea",{id:"rad",placeholder:"Full shop address"});
-    extra=[h("label",{class:"f","for":"rsh"},["Shop name",shop]),h("label",{class:"f","for":"row"},["Owner name",owner]),h("label",{class:"f","for":"rad"},["Shop address",addr]),h("label",{class:"f","for":"rar"},["Area",area]),h("b",{text:"Shop location"}),locSt,locBtn];
-    read=function(){if(shop.value.trim().length<2)return "Enter the shop name.";if(owner.value.trim().length<2)return "Enter the owner name.";if(addr.value.trim().length<5)return "Enter the shop address.";if(f.lat==="")return "Tap Use my shop location while you are at the shop. Delivery partners need it to find you.";
-      return {pub:{shopName:shop.value.trim(),area:area.value.trim(),lat:f.lat,lng:f.lng,open:true,approved:false,ts:Date.now()},priv:{owner:owner.value.trim(),address:addr.value.trim(),shopName:shop.value.trim()}};};
+    extra=[h("b",{text:"What will you sell?"}),kindRow,fsBox,h("label",{class:"f","for":"rsh"},["Shop name",shop]),h("label",{class:"f","for":"row"},["Owner name",owner]),h("label",{class:"f","for":"rad"},["Shop address",addr]),h("label",{class:"f","for":"rar"},["Area",area]),h("b",{text:"Shop location"}),locSt,locBtn];
+    read=function(){if(!kind)return "Choose what you will sell: Grocery or Fast Food.";if(kind==="food"&&!/^\d{14}$/.test(fs.value.replace(/\s/g,"")))return "Enter your 14 digit FSSAI number. It is required for Fast Food.";if(shop.value.trim().length<2)return "Enter the shop name.";if(owner.value.trim().length<2)return "Enter the owner name.";if(addr.value.trim().length<5)return "Enter the shop address.";if(f.lat==="")return "Tap Use my shop location while you are at the shop. Delivery partners need it to find you.";
+      return {pub:{shopName:shop.value.trim(),area:area.value.trim(),lat:f.lat,lng:f.lng,open:true,approved:false,kind:kind,ts:Date.now()},priv:{owner:owner.value.trim(),address:addr.value.trim(),shopName:shop.value.trim(),kind:kind,fssai:kind==="food"?fs.value.replace(/\s/g,""):""}};};
   }else{
     var nm=h("input",{type:"text",id:"rnm",placeholder:"Your full name"}),dob=h("input",{type:"date",id:"rdb"}),photo="",pv=h("div",{class:"small muted",text:"No photo yet."});
     var file=h("input",{type:"file",id:"rfl",accept:"image/*"});
@@ -2073,7 +2098,7 @@ function roleAuthView(role,complete){
     err.textContent="";submit.disabled=true;
     try{
       var uid=S.uid;
-      if(!complete){var cred=await firebase.auth().createUserWithEmailAndPassword(mail,pw.value);uid=cred.user.uid;}
+      if(!complete){var cred=await FBA().createUserWithEmailAndPassword(mail,pw.value);uid=cred.user.uid;}
       if(seller){await S.db.doc("sellers/"+uid).set(r.pub);r.priv.phone=p;await S.db.doc("sellerp/"+uid).set(r.priv);}
       else{r.priv.phone=p;await S.db.doc("dboys/"+uid).set(r.priv);}
       toast("Registered. Waiting for Tusim approval.");window.scrollTo(0,0);
@@ -2129,7 +2154,7 @@ function sellerHome(){
   var fresh=subs.filter(function(x){return x.status==="New";});
   var open=sh.open!==false;
   return h("main",null,[
-    sh.approved?null:h("div",{class:"note",text:"Waiting for Tusim approval. You can add your products now. Customers will see them after approval."}),
+    sh.approved?null:h("div",{class:"note",text:"Waiting for Tusim approval. You can add items after approval."}),
     alertCard(),shopSwitch(),
     h("div",{class:"grid2 stats"},[statBox("Today's sales",rupee(sales),nOrd(tl.length)),statBox("Delivered today",rupee(delSum),nOrd(del.length)),
       statBox("New orders",fresh.length,"waiting for you"),statBox("Cancelled today",today.filter(function(x){return x.status==="Cancelled";}).length)]),
@@ -2173,12 +2198,36 @@ function locGate(){
     S.db.doc("sellers/"+S.uid).update({lat:c.lat,lng:c.lng}).then(function(){toast("Shop location saved");render();}).catch(function(){st.textContent="Could not save. Try again.";});});});
   return h("div",{class:"card"},[h("h3",{text:"Set your shop location first"}),st,b]);
 }
+function sellerKind(){var sh=S.sellers[S.uid]||{},pv=S.sx.priv||{};return sh.kind||(/^\d{14}$/.test(String(pv.fssai||""))?"both":"grocery");}
+function sellerFssaiOk(){return /^\d{14}$/.test(String((S.sx.priv||{}).fssai||""));}
+function sellerCan(sec){var k=sellerKind();return k==="both"||k===sec;}
+function fssaiCard(){
+  var pv=S.sx.priv||{},k=sellerKind(),has=sellerFssaiOk();
+  var fs=h("input",{type:"tel",id:"sfs",inputmode:"numeric",maxlength:"14",placeholder:"14 digit FSSAI number"});
+  var err=h("div",{class:"err",role:"alert"});
+  var kids=[h("h3",{text:"Shop type"}),h("div",{class:"fact"},[h("b",{text:"You sell"}),h("span",{text:k==="both"?"Grocery and Fast Food":k==="food"?"Fast Food":"Grocery"})])];
+  if(has)kids.push(h("div",{class:"fact"},[h("b",{text:"FSSAI number"}),h("span",{text:pv.fssai})]));
+  else{
+    kids.push(h("div",{class:"small muted",text:k==="food"?"Fast Food needs your FSSAI number. Add it to start adding Fast Food items.":"Want to sell Fast Food too? Add your FSSAI number."}),
+      h("label",{class:"f","for":"sfs"},["FSSAI licence number",fs]),err,
+      h("button",{class:"btn block",type:"button",onclick:function(){
+        var v=fs.value.replace(/\s/g,"");if(!/^\d{14}$/.test(v)){err.textContent="Enter the 14 digit FSSAI number.";return;}
+        err.textContent="";
+        S.db.doc("sellerp/"+S.uid).update({fssai:v}).then(function(){return k==="grocery"?S.db.doc("sellers/"+S.uid).update({kind:"both"}):null;}).then(function(){toast("FSSAI saved");}).catch(function(){err.textContent="Could not save. Try again.";});}},["Save FSSAI number"]));
+  }
+  return h("div",{class:"card"},kids);
+}
 function sellerProducts(){
-  var sec=S.sxs||"grocery",mine=S.products.filter(function(p){return p.sellerId===S.uid;});
+  var sh0=S.sellers[S.uid]||{},mine=S.products.filter(function(p){return p.sellerId===S.uid;});
+  var secs=["grocery","food"].filter(function(x){return sellerCan(x)||mine.some(function(p){return secOf(p)===x;});});
+  var sec=secs.indexOf(S.sxs)>=0?S.sxs:(secs[0]||"grocery");
   var list=mine.filter(function(p){return secOf(p)===sec;});
+  var gate=!sh0.approved?h("div",{class:"note",text:"Your shop is waiting for Tusim approval. You can add items only after approval."}):
+    (sec==="food"&&!sellerFssaiOk())?h("div",{class:"note",text:"Add your FSSAI number in the Account tab to add Fast Food items."}):null;
   return h("main",null,[h("h1",{text:"My products"}),
-    h("div",{class:"segs"},[["grocery","Tusim Grocery"],["food","Tusim Fast Food"]].map(function(x){var n=mine.filter(function(p){return secOf(p)===x[0];}).length;return h("button",{class:"seg2","aria-pressed":sec===x[0],onclick:function(){S.sxs=x[0];render();}},[x[1]+" ("+n+")"]);})),
-    sellerHasLoc()?h("button",{class:"btn block big",onclick:function(){openEditor(null,sec);}},["+ Add "+(sec==="food"?"fast food item":"grocery item")]):locGate(),
+    secs.length>1?h("div",{class:"segs"},[["grocery","Tusim Grocery"],["food","Tusim Fast Food"]].filter(function(x){return secs.indexOf(x[0])>=0;}).map(function(x){var n=mine.filter(function(p){return secOf(p)===x[0];}).length;return h("button",{class:"seg2","aria-pressed":sec===x[0],onclick:function(){S.sxs=x[0];render();}},[x[1]+" ("+n+")"]);})):null,
+    gate,
+    gate?null:(sellerHasLoc()?h("button",{class:"btn block big",onclick:function(){openEditor(null,sec);}},["+ Add "+(sec==="food"?"fast food item":"grocery item")]):locGate()),
     list.length?h("div",{class:"stack"},list.map(adminProdRow)):h("div",{class:"empty"},[h("b",{text:"Nothing here yet"}),h("span",{text:"Add your first item with a photo and price."})])]);
 }
 function sellerMe(){
@@ -2190,6 +2239,7 @@ function sellerMe(){
   return h("main",null,[h("h1",{text:"Account"}),
     h("div",{class:"card"},[h("h3",{text:"Shop details"}),row("Shop name",sh.shopName),row("Owner",pv.owner),row("Mobile","+91 "+(pv.phone||S.profile.phone)),row("Address",pv.address),row("Area",sh.area),
       row("Status",sh.approved?"Approved":"Waiting for approval"),locSt,lb]),
+    fssaiCard(),
     hoursCard(),
     careBlock(),
     h("button",{class:"btn ghost block",onclick:roleLogout},["Log out"])]);
@@ -2224,8 +2274,10 @@ function dpApproval(){var me=S.dx.me||{};return me.approved?null:h("div",{class:
 function dpActiveCard(x){
   var d=(S.dx.drops||{})[x.id]||{},out=x.status==="Out for delivery";
   var pk=x.pickup?mapDir(x.pickup):"",dr=safeUrl(d.mapLink)||(d.lat!=null?mapDir(d):"");
+  var nav=out?(dr||(d.address?mapsSearch(d.address):"")):pk;
   var kids=[
     h("div",{class:"row sb"},[h("b",{text:"Order #"+(x.short||x.orderId)}),h("span",{class:"pill "+(out?"good":"warn"),text:out?"Out for delivery":"Go to shop"})]),
+    nav?h("a",{class:"btn big block",target:"_blank",rel:"noopener",href:nav,style:"text-align:center;text-decoration:none;display:block;line-height:24px"},[out?"Navigate to customer":"Navigate to shop"]):null,
     h("div",{class:"stops"},[
       h("div",{class:"stop p"},[h("span",{class:"dot"}),h("div",{style:"flex:1;min-width:0"},[h("small",{text:"PICKUP"}),h("b",{text:x.shop}),h("div",{class:"small muted",text:x.pickupArea||""}),
         pk?h("a",{class:"btn soft sm",target:"_blank",rel:"noopener",href:pk},["Navigate to shop"]):null])]),
@@ -2410,7 +2462,7 @@ function adminOrders(){
   var m=S.per["ad-metric"]||"sales";
   var live=all.filter(function(o){return o.status!=="Cancelled";});
   return h("div",{class:"stack"},[
-    announceCard(),
+    announceCard(),blockedCard(),
     h("div",{class:"grid2 stats"},[
       statBox("Orders today",today.length),statBox("Sales today",rupee(rev),"cash to collect"),
       statBox("Delivered today",today.filter(function(o){return o.status==="Delivered";}).length),statBox("Cancelled today",today.filter(function(o){return o.status==="Cancelled";}).length),
@@ -2424,6 +2476,19 @@ function adminOrders(){
 }
 function backBtn(){return h("button",{class:"btn ghost sm",type:"button",onclick:function(){S.ax.sel=null;render();window.scrollTo(0,0);}},["← Back to list"]);}
 function setApproved(col,id,v){S.db.doc(col+"/"+id).update({approved:v}).then(function(){toast(v?"Approved":"Blocked");}).catch(function(){toast("Could not update.");});}
+function blockPhones(list,name){
+  var ps=[];list.forEach(function(x){var p=ph10(x);if(p.length===10)ps.push(S.db.doc("blocked/"+p).set({phone:p,name:name||"",ts:Date.now()}));});
+  Promise.all(ps).then(function(){toast("Customer blocked. This number cannot order.");}).catch(function(){toast("Could not block. Update the Firebase rules first.");});
+}
+function unblockPhone(p){S.db.doc("blocked/"+p).delete().then(function(){toast("Unblocked");}).catch(function(){toast("Could not unblock.");});}
+function blockedCard(){
+  var l=Object.values(S.ax.blocked||{}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  if(!l.length)return null;
+  return h("div",{class:"card"},[h("h3",{text:"Blocked customers ("+l.length+")"}),
+    h("div",{class:"small muted",text:"These numbers cannot place orders."})].concat(l.map(function(x){
+      return h("div",{class:"row sb",style:"flex-wrap:nowrap;gap:8px"},[h("div",{style:"min-width:0"},[h("b",{text:x.phone}),h("div",{class:"small muted",text:x.name||""})]),
+        confirmBtn("Unblock","ghost sm",function(){unblockPhone(x.id);})]);})));
+}
 function delAccount(col,id,extra){
   var ps=[S.db.doc(col+"/"+id).delete()];(extra||[]).forEach(function(c){ps.push(S.db.doc(c+"/"+id).delete());});
   Promise.all(ps).then(function(){S.ax.sel=null;toast("Deleted");render();window.scrollTo(0,0);}).catch(function(){toast("Could not delete.");});
