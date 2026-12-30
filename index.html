@@ -801,7 +801,8 @@ function boot(){
   }
   FBAPP=window.MM_MODE==="customer"?firebase.initializeApp(window.FIREBASE_CONFIG):firebase.initializeApp(window.FIREBASE_CONFIG,window.MM_MODE);
   S.db=makeFirebaseDb(FBAPP.firestore());
-  try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck(FBAPP).activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){}
+  try{if(window.APPCHECK_KEY&&firebase.appCheck){firebase.appCheck(FBAPP).activate(window.APPCHECK_ENTERPRISE?new firebase.appCheck.ReCaptchaEnterpriseProvider(window.APPCHECK_KEY):window.APPCHECK_KEY,true);}}catch(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");}
+  try{if(window.MM_MODE==="admin"&&window.APPCHECK_KEY&&firebase.appCheck){S.ac="checking";firebase.appCheck(FBAPP).getToken(true).then(function(r){S.ac=r&&r.token?"ok":"no token";render();}).catch(function(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");render();});}else if(!window.firebase.appCheck){S.ac="error: App Check script not loaded";}}catch(e){S.ac="error: "+(e&&(e.code||e.message)||"unknown");}
   FBA().languageCode="en";
   var authTimer=setTimeout(function(){if(!S.ready){S.ready=true;S.authSlow=true;render();}},7000);
   try{
@@ -1859,6 +1860,7 @@ function settingsBoth(){
       h("label",{class:"f","for":"sdb"},["Base pay for each delivery in rupees",dpb]),
       h("label",{class:"f","for":"sdk"},["Extra pay per km (seller pickup to customer) in rupees",dpk]),
       h("div",{class:"small muted",text:"Pay = base + per km x distance from the seller's location to the customer. It is shown to the delivery partner before they accept."})]),
+    h("div",{class:"card"},[h("h3",{text:"App Check status"}),h("div",{class:"fact"},[h("b",{text:"This phone"}),h("span",{text:S.ac==="ok"?"Working. A valid token was received.":(S.ac||"Not checked")})]),h("div",{class:"small muted",text:"Open this page again after a minute if it says checking."})]),
     h("div",{class:"card"},[h("h3",{text:"Notifications"}),
       h("label",{class:"f","for":"svp"},["Web push key (from Firebase, Cloud Messaging)",vp]),
       h("button",{class:"btn soft sm",type:"button",onclick:copyTokens},["Copy all customer tokens"]),
