@@ -576,6 +576,11 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 @keyframes vsp{0%{opacity:.2;transform:translateX(2px)}60%{opacity:1}100%{opacity:.2;transform:translateX(-1px)}}
 @media (prefers-reduced-motion:reduce){.sic.van .ico svg,.sic.van .vsp{animation:none}}
 
+.hlphero .hi{background:linear-gradient(45deg,#f9a03f,#e1306c 55%,#833ab4);color:#fff}
+.hlpb{flex-wrap:wrap}.hlpb .btn{min-width:30%}
+.hlpb .btn{min-width:0;font-size:12.5px;padding:10px 4px;gap:4px;white-space:nowrap;letter-spacing:0}
+.hlpb .ico{width:16px;height:16px}.hlpb .ico svg{width:16px;height:16px}
+
 /*SKYBG*/
 @media (prefers-color-scheme:light){html:not([data-theme="dark"]) body[data-v="cats"]:not(.food),html:not([data-theme="dark"]) body[data-v="orders"]:not(.food),html:not([data-theme="dark"]) body[data-v="me"]:not(.food),html:not([data-theme="dark"]) body[data-v="cart"]:not(.food){background:#f6f9ff}
 html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .pbar{background:transparent;border-color:transparent}
@@ -958,6 +963,7 @@ var ICON={
  doc:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',
  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+ insta:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/>',
  user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
  wallet:'<path d="M4 7.5A2.5 2.5 0 016.5 5H18v3"/><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M16 14h5" /><circle cx="16.2" cy="14" r=".6" fill="currentColor"/>',
  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
@@ -1619,6 +1625,7 @@ function helpView(){
       h("div",{class:"hlpb"},[
         n?h("a",{class:"btn hw",href:"tel:+"+n},[ic("phone"),"Call us"]):null,
         n?h("a",{class:"btn hg",target:"_blank",rel:"noopener",href:"https://wa.me/"+n},[ic("chat"),"WhatsApp"]):null,
+        h("a",{class:"btn hi",target:"_blank",rel:"noopener",href:"https://www.instagram.com/tusimmart"},[ic("insta"),"Instagram"]),
         !n?h("div",{class:"note",text:"The shop has not added a phone number yet."}):null]),
       h("small",{text:"Please tell us within 24 hours if an item is missing or damaged."})]),
     h("h3",{class:"hlph",text:"Common questions"}),
@@ -1632,6 +1639,7 @@ function openHelp(){
     h("p",{class:"muted",text:"Problem with an order? Damaged, wrong or missing item? Contact the shop within 24 hours."}),
     n?h("a",{class:"btn block",href:"tel:+"+n,style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Call the shop"]):h("div",{class:"note",text:"The shop has not added a phone number yet."}),
     n?h("a",{class:"btn soft block",target:"_blank",rel:"noopener",href:"https://wa.me/"+n,style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Message on WhatsApp"]):null,
+    h("a",{class:"btn soft block",target:"_blank",rel:"noopener",href:"https://www.instagram.com/tusimmart",style:"text-align:center;text-decoration:none;display:block;line-height:22px"},["Follow us on Instagram"]),
     h("button",{class:"btn ghost block",onclick:function(){sh.remove();}},["Close"])]);
 }
 function openEditName(){
@@ -1738,7 +1746,7 @@ function notifsView(){
   return h("div",null,[pageBar("Notifications"),h("main",null,[chips,h("div",{class:"nlist"},rows)])]);
 }
 function legalLinks(){
-  var L=[["About us","/about"],["Contact us","/contact"],["Terms and conditions","/terms"],["Delivery policy","/delivery-policy"],["Refund policy","/refund-policy"],["Privacy policy","/privacy"],["Delete account","/delete-account"],["Instagram","https://www.instagram.com/tusimmart"]];
+  var L=[["About us","/about"],["Contact us","/contact"],["Terms and conditions","/terms"],["Delivery policy","/delivery-policy"],["Refund policy","/refund-policy"],["Privacy policy","/privacy"],["Delete account","/delete-account"]];
   return h("div",null,[h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});}))]);
 }
 function meView(){
