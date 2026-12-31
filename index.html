@@ -551,6 +551,31 @@ body.role-delivery .hd{background:linear-gradient(160deg,#3b1303,#b8430a 70%,#e8
 .cfx .cfs{width:9px;height:14px;border-radius:2px}
 @keyframes cffall{to{transform:translate(var(--dx,0),105vh) rotate(540deg);opacity:.9}}
 
+.bl{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.bic{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.bic .ico{width:18px;height:18px}
+.line .freeTag{color:#12805c;font-weight:800;background:#e3f6ee;border-radius:999px;padding:2px 10px}
+.line.payl{align-items:center;padding-top:12px}
+.line.payl b{font:800 16px var(--font-head)}
+.chd{display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.chd h3{margin:0;font:800 17px/1.2 var(--font-head);letter-spacing:.2px}
+.chd .small{margin-top:2px}
+.chi{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#fff));color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 28%,transparent)}
+.chi .ico{width:21px;height:21px}
+.co{gap:14px}
+.co .card{border-radius:18px;padding:16px;gap:12px;box-shadow:0 2px 10px rgba(15,30,80,.06)}
+.co .fact{background:var(--bg);border-radius:12px;padding:10px 12px}
+.co .pay{border-radius:16px;padding:14px}
+.co .pay.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.co .pay b{font:700 15px var(--font-head)}
+.sic.van{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 65%,#7fd3ff));box-shadow:0 5px 12px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sic.van .ico{width:32px;height:32px}
+.sic.van .ico svg{stroke-width:1.5;animation:vanbob 1.1s ease-in-out infinite}
+.sic.van .vsp{animation:vsp 1.1s linear infinite}
+@keyframes vanbob{50%{transform:translateY(-.7px)}}
+@keyframes vsp{0%{opacity:.2;transform:translateX(2px)}60%{opacity:1}100%{opacity:.2;transform:translateX(-1px)}}
+@media (prefers-reduced-motion:reduce){.sic.van .ico svg,.sic.van .vsp{animation:none}}
+
 /*SKYBG*/
 @media (prefers-color-scheme:light){html:not([data-theme="dark"]) body[data-v="cats"]:not(.food),html:not([data-theme="dark"]) body[data-v="orders"]:not(.food),html:not([data-theme="dark"]) body[data-v="me"]:not(.food),html:not([data-theme="dark"]) body[data-v="cart"]:not(.food){background:#f6f9ff}
 html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cats"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="orders"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="me"]:not(.food) .pbar,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .top,html:not([data-theme="dark"]) body[data-v="cart"]:not(.food) .pbar{background:transparent;border-color:transparent}
@@ -932,7 +957,11 @@ var ICON={
  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  doc:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',
- tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
+ tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
+ wallet:'<path d="M4 7.5A2.5 2.5 0 016.5 5H18v3"/><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M16 14h5" /><circle cx="16.2" cy="14" r=".6" fill="currentColor"/>',
+ receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+ van:'<path class="vsp" d="M1 9.5h3M.5 12.5h3.5M2 15.5h2"/><rect x="4.5" y="6" width="10" height="9.5" rx="1.6"/><path d="M14.5 9h3.3l3 3.4v3.1h-6.3"/><path d="M16.2 10.5h1.2l1.7 1.9h-2.9z" fill="currentColor"/><path d="M7.4 10.7l1.7 1.7 3-3.2"/><path d="M4.5 15.5h-.6"/><circle cx="8" cy="17.6" r="2" fill="var(--accent)"/><circle cx="8" cy="17.6" r=".6" fill="currentColor"/><circle cx="17.2" cy="17.6" r="2" fill="var(--accent)"/><circle cx="17.2" cy="17.6" r=".6" fill="currentColor"/>'
 };
 function ic(n){var s=h("span",{class:"ico"});s.appendChild(svg(ICON[n]));return s;}
 function tab(id,label,badge){
@@ -1140,7 +1169,7 @@ function banner(){
   return h("div",{class:"bwrap"},[track,dots]);
 }
 function strip(){
-  return h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),
+  return h("div",{class:"strip"},[h("span",{class:"sic van"},[ic("van")]),
     h("div",null,[h("b",{class:"shn",text:sv("stripTitle")||sv("eta")||"Fast delivery to your door"}),h("div",{class:"small muted",text:sv("stripSub")||(deliveryLabel()+" · Cash on delivery")})])]);
 }
 function openLocSheet(){
@@ -1401,13 +1430,15 @@ function locBlock(ml){
 }
 
 /* ---------- cart ---------- */
+function bl(icn,kid){return h("span",{class:"bl"},[h("span",{class:"bic"},[ic(icn)])].concat(kid));}
 function billRows(t,total){
   return [
-    h("div",{class:"line"},[h("span",{class:"muted",text:"Items total"}),h("span",{text:rupee(t.sub)})]),
-    h("div",{class:"line"},[h("span",{class:"muted",text:"Delivery charge"+(t.shops>1?" ("+t.shops+" shops)":t.dist!=null?" ("+t.dist.toFixed(1)+" km)":"")}),h("span",{text:t.fee?rupee(t.fee):"Free"})]),
-    t.pack?h("div",{class:"line"},[h("span",{class:"muted",text:"Packaging charge"}),h("span",{text:rupee(t.pack)})]):null,
-    h("div",{class:"line"},[h("b",{text:total||"To pay"}),h("span",{class:"tot",text:rupee(t.total)})])];
+    h("div",{class:"line"},[bl("bag",[h("span",{class:"muted",text:"Items total"})]),h("span",{text:rupee(t.sub)})]),
+    h("div",{class:"line"},[bl("van",[h("span",{class:"muted",text:"Delivery charge"+(t.shops>1?" ("+t.shops+" shops)":t.dist!=null?" ("+t.dist.toFixed(1)+" km)":"")})]),h("span",{class:t.fee?"":"freeTag",text:t.fee?rupee(t.fee):"Free"})]),
+    t.pack?h("div",{class:"line"},[bl("tag",[h("span",{class:"muted",text:"Packaging charge"})]),h("span",{text:rupee(t.pack)})]):null,
+    h("div",{class:"line payl"},[bl("wallet",[h("b",{text:total||"To pay"})]),h("span",{class:"tot",text:rupee(t.total)})])];
 }
+function cardHd(icn,title,sub){return h("div",{class:"chd"},[h("span",{class:"chi"},[ic(icn)]),h("div",null,[h("h3",{text:title}),sub?h("div",{class:"small muted",text:sub}):null])]);}
 function confetti(){
   try{if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)return;
     var box=h("div",{class:"cfx","aria-hidden":"true"}),em=["🎉","✨","🎊","⭐"],cl=["#f6c343","#ff6b6b","#4ecdc4","#5b8def","#9b6bff","#2ec27e"];
@@ -1424,7 +1455,7 @@ function cartView(){
   var prog=null;
   if(fa>0){if(t.free){if(S.freeSt===false){setTimeout(function(){confetti();toast("🎉 You got FREE delivery!");},150);}S.freeSt=true;}else S.freeSt=false;}
   if(fa>0){var left=Math.max(0,fa-t.sub);prog=h("div",{class:"strip col"},[
-    h("div",{class:"row"},[h("span",{class:"sic"},[ic("truck")]),
+    h("div",{class:"row"},[h("span",{class:"sic van"},[ic("van")]),
       h("div",null,[left>0?h("span",null,["Add ",h("b",{text:rupee(left)})," more for FREE delivery"]):h("b",{text:"You get FREE delivery"})])]),
     h("div",{class:"meter"},[h("i",{style:"width:"+Math.min(100,Math.round(t.sub/fa*100))+"%"})])]);}
   var nh=(!t.free&&t.shops===1)?nextFeeHint(t.sub,cartSec()):null;
@@ -1444,7 +1475,7 @@ function cartView(){
         inp||h("button",{class:"chip",onclick:function(){S.inoteOpen[p.id]=true;render();}},["Add note"])]);
     })),
     h("div",{class:"card"},[h("h3",{text:"Note for the whole order"}),nt]),
-    h("div",{class:"card"},[h("h3",{text:"Bill details"})].concat(billRows(t))),
+    h("div",{class:"card"},[cardHd("receipt","Bill details")].concat(billRows(t))),
     h("p",{class:"small muted ctr",text:"Delivery charge is final after you share your location on the Payment page."})]),
     h("div",{class:"bbar"},[h("div",null,[h("b",{class:"bp",text:rupee(t.total)}),h("div",{class:"small muted",text:cartCount()+(cartCount()===1?" item":" items")})]),
       h("button",{class:"btn big grow",onclick:function(){go("checkout");}},["Payment"])])]);
@@ -1487,21 +1518,21 @@ function checkoutView(){
     placeOrder({address:a,mapLink:m||(S.coords?"https://www.google.com/maps?q="+S.coords.lat+","+S.coords.lng:""),note:S.form.n.trim(),
       who:other?"other":"me",rname:rn.value.trim(),rphone:rp.value});
   }},[S.settings.shopOpen===false?"Shop is closed":"Place order"]);
-  return h("div",null,[pageBar("Payment"),h("main",null,[
+  return h("div",null,[pageBar("Payment"),h("main",{class:"co"},[
     h("div",{class:"segs"},[who("me"),who("other")]),
-    h("div",{class:"card"},[h("h3",{text:other?"Receiver details":"Contact"}),
+    h("div",{class:"card"},[cardHd("user",other?"Receiver details":"Contact",other?"Who will receive the order":"Your details"),
       other?h("div",{class:"stack"},[h("label",{class:"f","for":"rn"},["Receiver name",rn]),h("label",{class:"f","for":"rp"},["Receiver mobile",rp])]):
       h("div",{class:"stack"},[h("div",{class:"fact"},[h("b",{text:"Your name"}),h("span",{text:S.profile.name})]),h("div",{class:"fact"},[h("b",{text:"Your mobile"}),h("span",{text:"+91 "+S.profile.phone})])])]),
-    h("div",{class:"card"},[h("h3",{text:"Delivery location"}),locBlock(ml),distBox(),
+    h("div",{class:"card"},[cardHd("pin","Delivery location","Where should we bring it?"),locBlock(ml),distBox(),
       h("label",{class:"f","for":"ad"},[h("span",null,["House no., street, landmark ",h("span",{class:"req",text:"Required"})]),addr]),
       h("div",{class:"small muted",text:"Our rider needs this to find your door."})]),
-    h("div",{class:"card"},[h("h3",{text:"Delivery"}),
-      h("div",{class:"strip"},[h("span",{class:"sic"},[ic("truck")]),h("div",{style:"flex:1"},[h("b",{text:sv("stripTitle",cartSec())||sv("eta",cartSec())||"Delivery to your door"}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
-    h("div",{class:"card"},[h("h3",{text:"Payment"}),
+    h("div",{class:"card"},[cardHd("van","Delivery","Straight to your door"),
+      h("div",{class:"strip"},[h("div",{style:"flex:1"},[h("b",{text:sv("stripTitle",cartSec())||sv("eta",cartSec())||"Delivery to your door"}),h("div",{class:"small muted",text:"Packed fresh after you order."})]),h("b",{text:t.fee?rupee(t.fee):"Free"})])]),
+    h("div",{class:"card"},[cardHd("wallet","Payment","Pay when the order arrives"),
       h("div",{class:"pay off"},[h("div",null,[h("b",{text:"Pay now by UPI"}),h("div",{class:"small",text:"Not available. Please pay cash on delivery."})]),h("span",{class:"radio"})]),
       h("div",{class:"pay on"},[h("div",null,[h("b",{text:"Cash on delivery"}),h("div",{class:"small muted",text:"Pay cash to the rider when your order arrives."})]),h("span",{class:"radio sel"})]),
       h("div",{class:"note",text:"Please order only if you will take it. Repeated cancelled or refused cash on delivery orders may be blocked by the shop."})]),
-    h("div",{class:"card"},[h("h3",{text:"Bill details"})].concat(billRows(t,"Total amount"))),err]),
+    h("div",{class:"card"},[cardHd("receipt","Bill details")].concat(billRows(t,"Total amount"))),err]),
     h("div",{class:"bbar"},[h("div",null,[h("b",{class:"bp",text:rupee(t.total)}),h("div",{class:"small muted",text:"Cash on delivery"})]),btn])]);
 }
 
