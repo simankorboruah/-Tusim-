@@ -12,7 +12,7 @@
 <meta name="google-site-verification" content="u1xaafyediEhkSYCFhf6tePFigzSPdILCkeZHlaIwhM" />
 <meta name="google-site-verification" content="z8stuzPiyEuNfgVu5xyUvcvbabf8LZzZug3zDY7793w" />
 <link rel="canonical" href="https://www.tusimmart.in/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Tusim Mart","url":"https://www.tusimmart.in/","logo":"https://www.tusimmart.in/icon-512.png","address":{"@type":"PostalAddress","addressRegion":"Assam","addressCountry":"IN"},"contactPoint":{"@type":"ContactPoint","telephone":"+91-6002798700","contactType":"customer service","areaServed":"IN"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.tusimmart.in/#org","name":"Tusim Mart","alternateName":["Tusim","Tusim Grocery","Tusim Fast Food"],"url":"https://www.tusimmart.in/","logo":"https://www.tusimmart.in/icon-512.png","image":"https://www.tusimmart.in/icon-512.png","description":"Tusim Mart is an online grocery and fast food delivery service in Assam. Order from your phone and pay cash on delivery.","email":"tusimmart@gmail.com","telephone":"+91-6002798700","sameAs":["https://www.instagram.com/tusimmart"],"address":{"@type":"PostalAddress","addressRegion":"Assam","addressCountry":"IN"},"areaServed":{"@type":"AdministrativeArea","name":"Assam"},"contactPoint":{"@type":"ContactPoint","telephone":"+91-6002798700","email":"tusimmart@gmail.com","contactType":"customer service","areaServed":"IN","availableLanguage":["en","hi","as"]}},{"@type":"WebSite","@id":"https://www.tusimmart.in/#site","name":"Tusim Mart","alternateName":"Tusim","url":"https://www.tusimmart.in/","publisher":{"@id":"https://www.tusimmart.in/#org"},"inLanguage":"en-IN"}]}</script>
 
 <meta name="theme-color" content="#0b5bd3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -603,7 +603,7 @@ body.food .bbar .vcart{background:#14154f}
 
 </head>
 <body><div id="bgl"><i class="b-cats"></i><i class="b-orders"></i><i class="b-me m"></i><i class="b-cart"></i></div>
-<noscript><h1>Tusim Mart</h1><p>Tusim Mart delivers fresh grocery, vegetables, fruits, dairy, momos and fast food to your door. Please turn on JavaScript to order.</p><p><a href="/about">About us</a> | <a href="/contact">Contact us</a> | <a href="/privacy">Privacy policy</a> | <a href="/terms">Terms</a></p></noscript>
+<noscript><h1>Tusim Mart</h1><p>Tusim Mart delivers fresh grocery, vegetables, fruits, dairy, momos and fast food to your door. Please turn on JavaScript to order.</p><p><a href="/about">About us</a> | <a href="/contact">Contact us</a> | <a href="/terms">Terms and conditions</a> | <a href="/delivery-policy">Delivery policy</a> | <a href="/refund-policy">Refund policy</a> | <a href="/privacy">Privacy policy</a> | <a href="/delete-account">Delete account</a> | <a href="https://www.instagram.com/tusimmart" rel="me">Instagram</a></p></noscript>
 <div id="app"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1738,7 +1738,7 @@ function notifsView(){
   return h("div",null,[pageBar("Notifications"),h("main",null,[chips,h("div",{class:"nlist"},rows)])]);
 }
 function legalLinks(){
-  var L=[["About us","/about"],["Contact us","/contact"],["Privacy policy","/privacy"],["Terms","/terms"]];
+  var L=[["About us","/about"],["Contact us","/contact"],["Terms and conditions","/terms"],["Delivery policy","/delivery-policy"],["Refund policy","/refund-policy"],["Privacy policy","/privacy"],["Delete account","/delete-account"],["Instagram","https://www.instagram.com/tusimmart"]];
   return h("div",null,[h("nav",{class:"legal","aria-label":"About Tusim Mart"},L.map(function(x){return h("a",{href:x[1],text:x[0]});}))]);
 }
 function meView(){
